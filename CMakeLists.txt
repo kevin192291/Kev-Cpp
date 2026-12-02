@@ -50,6 +50,7 @@ add_library(kevc_core STATIC
   src/core/Servers.cpp
   src/core/Settings.cpp
   src/core/SvelteKit.cpp
+  src/core/Tabs.cpp
   src/core/TestReport.cpp
   src/core/UiCodegen.cpp
   src/core/UiDocument.cpp

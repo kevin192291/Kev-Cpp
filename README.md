@@ -97,6 +97,10 @@ replaces the program, its bundled tools and the menu entry, and installs any mis
   an editor follow a rename or move, unsaved changes included, and C/C++ build files are updated.
   The tree follows the folders on disk: files made, renamed or deleted anywhere (File → New Source
   File, a terminal, git) show at once.
+- **Editor tabs**: right-click a file's tab for **Close**, **Close Others**, **Close All to the
+  Right**, **Close All to the Left** and **Close All** (also File → Close All, Ctrl+Shift+W). The tab
+  you right-click becomes the current one. Files with unsaved changes are named in one question
+  before any of them close (Cancel, Discard, or Save them).
 - **git status in the Project tab**: a file with changes that aren't committed has an amber dot
   after its name (a green plus if it's new, a red ! for a merge conflict), and so does each folder
   holding one. They update when you save, and when you commit or stage in any terminal. Kev-C++ only
@@ -313,6 +317,7 @@ project instead.
 | Ctrl+R | Replace in the current file | Right-click | Go to Definition / Implementation / References |
 | Ctrl+I | Auto Format (file or selected lines) | Right-click a line number | Breakpoint, IF, Live, Break When Value Changes |
 | Ctrl+/ | Toggle comment (the line, or a block around selected lines) | Ctrl+Plus / Ctrl+Minus | Larger / smaller editor text (Ctrl+0: default size) |
-| Ctrl+. | Show possible fixes for the error at the cursor | | |
+| Ctrl+. | Show possible fixes for the error at the cursor | Right-click a tab | Close, Close Others, Close All to the Right / Left |
+| Ctrl+W | Close the file | Ctrl+Shift+W | Close all files |
 
 Logs from the language servers are in `~/.cache/kev-cpp/logs/`.

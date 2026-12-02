@@ -8,7 +8,7 @@ The project is called Kev-C++ (Kev-Cpp in file and repo names), never Dev-K++.
 ## Build & test
 
 ```sh
-cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build   # 317 tests
+cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build   # 321 tests
 ./install.sh    # Release build in build/release → ~/.local, updates the copy in the applications menu
 ```
 
@@ -58,7 +58,8 @@ verified by driving the real app (see "GUI testing").
   message, the names a header declares, `#include` spellings, the HeaderIndex cache, a server's code
   actions), `Boilerplate` (the Boilerplate menu: snippet folders merged into a tree, headers,
   placeholders, indentation, which files a snippet fits, missing #includes, the installed SFML's
-  snippets, Save Selection's path).
+  snippets, Save Selection's path), `Tabs` (which editor tabs each Close choice of the tabs' right-click
+  menu closes, the unsaved-changes question).
 - `src/app/` — `Application` (startup, toolchain check, accelerators, CSS, icon, the splash), `MainWindow`
   (everything wired together: actions, build/run, debugging, IntelliSense, dev server; its frame and
   menus are `MainWindow.ui`; MainWindowBoilerplate.cpp holds the Boilerplate menu's side).
@@ -309,6 +310,16 @@ verified by driving the real app (see "GUI testing").
   The detail scrolls only when it's taller than the box allows; a scrolled window that may scroll
   asks a wrapped label for its height at too narrow a width, leaving a gap. `.kevc-plain` gives a
   scrolled window that's part of a layout the window's background instead of a list's.
+- **Editor tabs' right-click menu** (the design's `tabMenu_`, a PopoverMenu parented to editorArea_):
+  a capture-phase GestureClick on `editors_` finds the tab under the pointer (the label's parent is
+  GtkNotebook's tab, padding included; tabs scrolled away are unmapped) and makes it current before
+  the menu opens, as Visual Studio does, so its actions (`close-tab`, `close-other-tabs`,
+  `close-tabs-right/left`, `close-all-tabs`, Ctrl+Shift+W as in Dev-C++) just act on the current tab
+  and work the same from File → Close All. Presses elsewhere aren't claimed and reach the editor.
+  `closeEditors` asks one question for the pages' unsaved changes (closeAllEditors uses it too).
+  `updateTabActions()` greys out choices that would close nothing; it runs on switch-page and
+  page-reordered and from addDocumentPage/removeEditor, not on page-removed (should GtkNotebook emit
+  it as the window is destroyed, MainWindow's members would already be gone).
 - **Project tab file operations**: ProjectTree only emits rename/delete/new/move signals (context
   menu, F2/Delete, drag and drop); MainWindow does them with `core/FileOps` checks, so open documents
   follow (`DocumentPage::moveTo`; editors are detached from and re-attached to the language servers)

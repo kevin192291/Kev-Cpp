@@ -29,6 +29,7 @@ add_executable(kevc_tests
   ServersTest.cpp
   SettingsTest.cpp
   SvelteKitTest.cpp
+  TabsTest.cpp
   ToolLocatorTest.cpp
   ToolchainTest.cpp
   UiCodegenTest.cpp

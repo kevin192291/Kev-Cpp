@@ -222,6 +222,7 @@ void Application::setupAccelerators() {
         {"win.save", {"<Control>s"}},
         {"win.save-all", {"<Control><Shift>s"}},
         {"win.close-tab", {"<Control>w"}},
+        {"win.close-all-tabs", {"<Control><Shift>w"}}, // as in Dev-C++
         {"win.find", {"<Control>f"}},
         {"win.find-in-files", {"<Control><Shift>f"}},
         {"win.quick-search", {"<Control>p"}},

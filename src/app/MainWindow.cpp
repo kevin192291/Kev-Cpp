@@ -305,6 +305,7 @@ MainWindow::MainWindow(BaseObjectType* object, const Glib::RefPtr<Gtk::Builder>&
 MainWindow::~MainWindow() {
     locationsPopover_.unparent();
     fixesPopover_.unparent();
+    tabPopover_.unparent();
 }
 
 void MainWindow::closeWithoutQuestions() {
@@ -335,6 +336,10 @@ void MainWindow::buildActions() {
     add_action("close-tab", [this] {
         if (auto* page = currentDocument()) closeEditor(page);
     });
+    add_action("close-other-tabs", [this] { closeTabs(tabs::Group::Others); });
+    add_action("close-tabs-right", [this] { closeTabs(tabs::Group::Right); });
+    add_action("close-tabs-left", [this] { closeTabs(tabs::Group::Left); });
+    add_action("close-all-tabs", [this] { closeTabs(tabs::Group::All); });
     // Edit (forwarded to the focused editor's own GtkTextView actions)
     add_action("undo", [this] { forwardToEditor("text.undo"); });
     add_action("redo", [this] { forwardToEditor("text.redo"); });
@@ -709,6 +714,50 @@ void MainWindow::setupEditorArea() {
     fixesPopover_.set_parent(*editorArea_);
     fixesPopover_.set_position(Gtk::PositionType::BOTTOM);
     fixesPopover_.set_halign(Gtk::Align::START);
+
+    // Right-clicking a tab makes it the current one and opens its menu, whose choices act on the
+    // current tab (as in Visual Studio), so they work the same from the File menu and their keys.
+    tabPopover_.set_menu_model(tabMenu_);
+    tabPopover_.set_has_arrow(false);
+    tabPopover_.set_halign(Gtk::Align::START);
+    tabPopover_.set_position(Gtk::PositionType::BOTTOM);
+    tabPopover_.set_parent(*editorArea_);
+    auto rightClick = Gtk::GestureClick::create();
+    rightClick->set_button(GDK_BUTTON_SECONDARY);
+    // Capture: a tab's own widgets (title, close button) would otherwise see the press first. Presses
+    // that aren't on a tab aren't claimed and go on to the editor (its own right-click menu).
+    rightClick->set_propagation_phase(Gtk::PropagationPhase::CAPTURE);
+    rightClick->signal_pressed().connect([this, gesture = rightClick.get()](int, double x, double y) {
+        const graphene_point_t point = GRAPHENE_POINT_INIT(float(x), float(y));
+        for (int i = 0; i < editors_->get_n_pages(); ++i) {
+            Gtk::Widget* page = editors_->get_nth_page(i);
+            Gtk::Widget* label = editors_->get_tab_label(*page);
+            // The label's parent is the notebook's tab, padding included; tabs scrolled away are unmapped.
+            Gtk::Widget* tab = label ? label->get_parent() : nullptr;
+            graphene_rect_t bounds;
+            if (!tab || !tab->get_mapped() ||
+                !gtk_widget_compute_bounds(tab->gobj(), GTK_WIDGET(editors_->gobj()), &bounds) ||
+                !graphene_rect_contains_point(&bounds, &point))
+                continue;
+            gesture->set_state(Gtk::EventSequenceState::CLAIMED);
+            if (!dynamic_cast<DocumentPage*>(page)) return; // the Welcome tab: nothing to close
+            editors_->set_current_page(i);
+            graphene_point_t inArea;
+            if (!gtk_widget_compute_point(GTK_WIDGET(editors_->gobj()), GTK_WIDGET(editorArea_->gobj()), &point,
+                                          &inArea))
+                return;
+            tabPopover_.set_pointing_to(Gdk::Rectangle(int(inArea.x), int(inArea.y), 1, 1));
+            tabPopover_.popup();
+            return;
+        }
+    });
+    editors_->add_controller(rightClick);
+    // Not page-removed: if GtkNotebook removed its pages as the window is destroyed, after this
+    // object's members are gone, the handler would run on them. removeEditor and addDocumentPage call
+    // updateTabActions themselves.
+    editors_->signal_switch_page().connect([this](Gtk::Widget*, guint) { updateTabActions(); });
+    editors_->signal_page_reordered().connect([this](Gtk::Widget*, guint) { updateTabActions(); });
+    updateTabActions();
 }
 
 void MainWindow::on_find_changed() {
@@ -1094,6 +1143,7 @@ void MainWindow::addDocumentPage(DocumentPage& page) {
     editors_->set_tab_reorderable(page.pageWidget(), true);
     page.signalCloseRequested().connect([this, &page] { closeEditor(&page); });
     editors_->set_current_page(index);
+    updateTabActions();
 }
 
 DesignerPage* MainWindow::openDesigner(const fs::path& file) {
@@ -1469,8 +1519,12 @@ void MainWindow::saveCurrent() {
 }
 
 bool MainWindow::saveAll() {
+    return saveDocuments(documents());
+}
+
+bool MainWindow::saveDocuments(const std::vector<DocumentPage*>& pages) {
     int saved = 0;
-    for (DocumentPage* page : documents()) {
+    for (DocumentPage* page : pages) {
         if (!page->modified()) continue;
         try {
             page->save();
@@ -1505,22 +1559,67 @@ void MainWindow::closeEditor(DocumentPage* page) {
 }
 
 void MainWindow::closeAllEditors(std::function<void()> then) {
-    auto docs = documents();
-    const auto unsaved = std::count_if(docs.begin(), docs.end(), [](DocumentPage* d) { return d->modified(); });
-    auto closeAll = [this, then] {
-        for (DocumentPage* page : documents()) removeEditor(page);
-        then();
+    closeEditors(documents(), std::move(then));
+}
+
+void MainWindow::closeEditors(std::vector<DocumentPage*> pages, std::function<void()> then) {
+    // The answer comes later: only the pages still open by then are saved and closed.
+    auto stillOpen = [this](const std::vector<DocumentPage*>& list) {
+        const auto open = documents();
+        std::vector<DocumentPage*> out;
+        for (DocumentPage* page : list)
+            if (std::find(open.begin(), open.end(), page) != open.end()) out.push_back(page);
+        return out;
     };
-    if (unsaved == 0) {
-        closeAll();
+    auto closeThem = [this, pages, then, stillOpen] {
+        for (DocumentPage* page : stillOpen(pages)) removeEditor(page);
+        if (then) then();
+    };
+    std::vector<DocumentPage*> unsaved;
+    std::vector<std::string> names;
+    for (DocumentPage* page : pages) {
+        if (!page->modified()) continue;
+        unsaved.push_back(page);
+        names.push_back(page->path().filename().string());
+    }
+    if (unsaved.empty()) {
+        closeThem();
         return;
     }
-    askChoice(*this, "Save changes to " + std::to_string(unsaved) + (unsaved == 1 ? " file?" : " files?"),
-              "Unsaved changes will be lost.", {"Cancel", "Discard", "Save All"}, 0, 2,
-              [this, closeAll](int choice) {
-                  if (choice == 2 && !saveAll()) return;
-                  if (choice == 1 || choice == 2) closeAll();
+    askChoice(*this, tabs::saveQuestion(names), "Unsaved changes will be lost.",
+              {"Cancel", "Discard", unsaved.size() == 1 ? "Save" : "Save All"}, 0, 2,
+              [this, unsaved, closeThem, stillOpen](int choice) {
+                  if (choice == 2 && !saveDocuments(stillOpen(unsaved))) return;
+                  if (choice == 1 || choice == 2) closeThem();
               });
+}
+
+void MainWindow::closeTabs(tabs::Group group) {
+    const auto docs = documents();
+    DocumentPage* current = currentDocument();
+    const auto at = std::find(docs.begin(), docs.end(), current);
+    std::vector<DocumentPage*> pages;
+    for (int i : tabs::toClose(group, int(docs.size()), at == docs.end() ? -1 : int(at - docs.begin())))
+        pages.push_back(docs[i]);
+    if (pages.empty()) return;
+    closeEditors(pages, [this, current] {
+        const auto open = documents();
+        if (std::find(open.begin(), open.end(), current) != open.end()) current->focusPage();
+    });
+}
+
+void MainWindow::updateTabActions() {
+    const auto docs = documents();
+    const auto at = std::find(docs.begin(), docs.end(), currentDocument());
+    const int count = int(docs.size()), index = at == docs.end() ? -1 : int(at - docs.begin());
+    auto enable = [this](const char* name, bool on) {
+        if (auto action = std::dynamic_pointer_cast<Gio::SimpleAction>(lookup_action(name))) action->set_enabled(on);
+    };
+    enable("close-tab", index >= 0);
+    enable("close-other-tabs", !tabs::toClose(tabs::Group::Others, count, index).empty());
+    enable("close-tabs-right", !tabs::toClose(tabs::Group::Right, count, index).empty());
+    enable("close-tabs-left", !tabs::toClose(tabs::Group::Left, count, index).empty());
+    enable("close-all-tabs", count > 0);
 }
 
 void MainWindow::removeEditor(DocumentPage* page) {
@@ -1531,6 +1630,7 @@ void MainWindow::removeEditor(DocumentPage* page) {
     }
     editors_->remove_page(page->pageWidget());
     if (editors_->get_n_pages() == 0) showWelcome(); // so the recent projects are a click away again
+    updateTabActions();
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -720,6 +720,10 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
           <attribute name="label" translatable="yes">_Close</attribute>
           <attribute name="action">win.close-tab</attribute>
         </item>
+        <item>
+          <attribute name="label" translatable="yes">Close A_ll</attribute>
+          <attribute name="action">win.close-all-tabs</attribute>
+        </item>
       </section>
       <section>
         <item>
@@ -1304,6 +1308,34 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
       <attribute name="action">win.value-watch</attribute>
     </item>
   </menu>
+  <menu id="tabMenu_">
+    <section>
+      <item>
+        <attribute name="label" translatable="yes">_Close</attribute>
+        <attribute name="action">win.close-tab</attribute>
+      </item>
+      <item>
+        <attribute name="label" translatable="yes">Close _Others</attribute>
+        <attribute name="action">win.close-other-tabs</attribute>
+      </item>
+    </section>
+    <section>
+      <item>
+        <attribute name="label" translatable="yes">Close All to the _Right</attribute>
+        <attribute name="action">win.close-tabs-right</attribute>
+      </item>
+      <item>
+        <attribute name="label" translatable="yes">Close All to the _Left</attribute>
+        <attribute name="action">win.close-tabs-left</attribute>
+      </item>
+    </section>
+    <section>
+      <item>
+        <attribute name="label" translatable="yes">Close _All</attribute>
+        <attribute name="action">win.close-all-tabs</attribute>
+      </item>
+    </section>
+  </menu>
 </interface>
 )__kevc_ui__";
 
@@ -1391,6 +1423,7 @@ MainWindowUi::MainWindowUi(BaseObjectType* object, const Glib::RefPtr<Gtk::Build
     cppEditorMenu_ = builder->get_object<Gio::Menu>("cppEditorMenu_");
     cppEditorBoilerplateMenu_ = builder->get_object<Gio::Menu>("cppEditorBoilerplateMenu_");
     gutterMenu_ = builder->get_object<Gio::Menu>("gutterMenu_");
+    tabMenu_ = builder->get_object<Gio::Menu>("tabMenu_");
     g_signal_connect_data(findEntry_->gobj(), "search-changed",
                           G_CALLBACK(+[](MainWindowUi* self) { self->on_find_changed(); }), this, nullptr,
                           GConnectFlags(G_CONNECT_SWAPPED));

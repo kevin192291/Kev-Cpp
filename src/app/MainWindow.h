@@ -11,6 +11,7 @@
 #include "core/ProjectSession.h"
 #include "core/ProjectState.h"
 #include "core/RecentProjects.h"
+#include "core/Tabs.h"
 #include "core/Version.h"
 #include "core/WebProject.h"
 #include "debug/DebugController.h"
@@ -163,9 +164,15 @@ private:
     void filesChanged();
     void saveCurrent();
     bool saveAll();
+    bool saveDocuments(const std::vector<DocumentPage*>& pages); // false (and says why) if one failed
     void closeEditor(DocumentPage* page);
     // Closes every editor, asking about unsaved changes first; runs `then` unless cancelled.
     void closeAllEditors(std::function<void()> then);
+    // Closes these editors, one question for all their unsaved changes; runs `then` unless cancelled.
+    void closeEditors(std::vector<DocumentPage*> pages, std::function<void()> then = {});
+    // The tabs' right-click menu (and File → Close All): closes tabs relative to the current one.
+    void closeTabs(tabs::Group group);
+    void updateTabActions(); // greys out the Close choices that would close nothing
     void removeEditor(DocumentPage* page);
     void forwardToEditor(const char* action);
 
@@ -384,6 +391,7 @@ private:
     sigc::connection symbolsTimer_;
     Gtk::Popover locationsPopover_; // several answers to a Go to…, at the cursor
     Gtk::Popover fixesPopover_;     // Show Possible Fixes' list, at the error
+    Gtk::PopoverMenu tabPopover_;   // an editor tab's right-click menu (the design's tabMenu_)
     std::set<std::filesystem::path> warnedUnlisted_; // designer code already reported as not in CMakeLists.txt
     Glib::RefPtr<WelcomePage> welcomePage_; // while no file is open
     std::filesystem::path gitTopLevel_; // the open folder's git work tree ("" if it isn't in one)

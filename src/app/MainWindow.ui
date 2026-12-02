@@ -727,6 +727,10 @@
           <attribute name="label" translatable="yes">_Close</attribute>
           <attribute name="action">win.close-tab</attribute>
         </item>
+        <item>
+          <attribute name="label" translatable="yes">Close A_ll</attribute>
+          <attribute name="action">win.close-all-tabs</attribute>
+        </item>
       </section>
       <section>
         <item>
@@ -1310,5 +1314,33 @@
       <attribute name="label" translatable="yes">Break When Value C_hanges…</attribute>
       <attribute name="action">win.value-watch</attribute>
     </item>
+  </menu>
+  <menu id="tabMenu_">
+    <section>
+      <item>
+        <attribute name="label" translatable="yes">_Close</attribute>
+        <attribute name="action">win.close-tab</attribute>
+      </item>
+      <item>
+        <attribute name="label" translatable="yes">Close _Others</attribute>
+        <attribute name="action">win.close-other-tabs</attribute>
+      </item>
+    </section>
+    <section>
+      <item>
+        <attribute name="label" translatable="yes">Close All to the _Right</attribute>
+        <attribute name="action">win.close-tabs-right</attribute>
+      </item>
+      <item>
+        <attribute name="label" translatable="yes">Close All to the _Left</attribute>
+        <attribute name="action">win.close-tabs-left</attribute>
+      </item>
+    </section>
+    <section>
+      <item>
+        <attribute name="label" translatable="yes">Close _All</attribute>
+        <attribute name="action">win.close-all-tabs</attribute>
+      </item>
+    </section>
   </menu>
 </interface>

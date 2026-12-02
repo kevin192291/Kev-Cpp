@@ -97,6 +97,7 @@ protected:
     Glib::RefPtr<Gio::Menu> cppEditorMenu_;
     Glib::RefPtr<Gio::Menu> cppEditorBoilerplateMenu_;
     Glib::RefPtr<Gio::Menu> gutterMenu_;
+    Glib::RefPtr<Gio::Menu> tabMenu_;
 
     // The signal handlers named in the design: override them in MainWindow.
     virtual void on_find_changed() {}
