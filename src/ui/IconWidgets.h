@@ -23,10 +23,9 @@ public:
     TaskButton(const TaskButton&) = delete;
     TaskButton& operator=(const TaskButton&) = delete;
 
-    // What it says when hovered, in each state (Run means something else in a web project), and back
-    // to the design's tooltip and the running one it was made with.
-    void setTooltips(Glib::ustring tooltip, Glib::ustring runningTooltip);
-    void resetTooltips() { setTooltips(designTooltip_, designRunningTooltip_); }
+    // The icon it shows while nothing runs (Debug is a bug in a web project), and back to the design's.
+    void setIcon(Glib::ustring icon);
+    void resetIcon() { setIcon(designIcon_); }
     void setRunning(bool running);
     bool running() const { return running_; }
     Gtk::Button& button() { return button_; }
@@ -41,8 +40,8 @@ private:
     bool iconName_ = false; // the design set the button's icon-name (else its icon is a GtkImage child)
     Gtk::Image* image_ = nullptr;
     Gtk::Label* text_ = nullptr;
-    Glib::ustring icon_, runningIcon_;
-    Glib::ustring tooltip_, runningTooltip_, designTooltip_, designRunningTooltip_;
+    Glib::ustring icon_, runningIcon_, designIcon_;
+    Glib::ustring tooltip_, runningTooltip_;
     Glib::ustring label_, runningLabel_;
     bool running_ = false;
     sigc::signal<void()> start_;

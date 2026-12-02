@@ -125,6 +125,12 @@
     <file>icons/hicolor/16x16/actions/kevc-unpinned.png</file>
     <file>icons/hicolor/16x16/actions/kevc-warning.png</file>
     <file>icons/hicolor/16x16/actions/kevc-watch.png</file>
+    <file>icons/hicolor/16x16/actions/kevc-web-build.png</file>
+    <file>icons/hicolor/16x16/actions/kevc-web-check.png</file>
+    <file>icons/hicolor/16x16/actions/kevc-web-install.png</file>
+    <file>icons/hicolor/16x16/actions/kevc-web-packages.png</file>
+    <file>icons/hicolor/16x16/actions/kevc-web-run.png</file>
+    <file>icons/hicolor/16x16/actions/kevc-web-tests.png</file>
     <file>icons/hicolor/16x16/actions/kevc-workspace.png</file>
     <file>icons/hicolor/24x24/actions/kevc-about.png</file>
     <file>icons/hicolor/24x24/actions/kevc-array-variable.png</file>
@@ -249,6 +255,12 @@
     <file>icons/hicolor/24x24/actions/kevc-unpinned.png</file>
     <file>icons/hicolor/24x24/actions/kevc-warning.png</file>
     <file>icons/hicolor/24x24/actions/kevc-watch.png</file>
+    <file>icons/hicolor/24x24/actions/kevc-web-build.png</file>
+    <file>icons/hicolor/24x24/actions/kevc-web-check.png</file>
+    <file>icons/hicolor/24x24/actions/kevc-web-install.png</file>
+    <file>icons/hicolor/24x24/actions/kevc-web-packages.png</file>
+    <file>icons/hicolor/24x24/actions/kevc-web-run.png</file>
+    <file>icons/hicolor/24x24/actions/kevc-web-tests.png</file>
     <file>icons/hicolor/24x24/actions/kevc-workspace.png</file>
     <file>icons/hicolor/32x32/actions/kevc-about.png</file>
     <file>icons/hicolor/32x32/actions/kevc-array-variable.png</file>
@@ -373,6 +385,12 @@
     <file>icons/hicolor/32x32/actions/kevc-unpinned.png</file>
     <file>icons/hicolor/32x32/actions/kevc-warning.png</file>
     <file>icons/hicolor/32x32/actions/kevc-watch.png</file>
+    <file>icons/hicolor/32x32/actions/kevc-web-build.png</file>
+    <file>icons/hicolor/32x32/actions/kevc-web-check.png</file>
+    <file>icons/hicolor/32x32/actions/kevc-web-install.png</file>
+    <file>icons/hicolor/32x32/actions/kevc-web-packages.png</file>
+    <file>icons/hicolor/32x32/actions/kevc-web-run.png</file>
+    <file>icons/hicolor/32x32/actions/kevc-web-tests.png</file>
     <file>icons/hicolor/32x32/actions/kevc-workspace.png</file>
     <file>icons/hicolor/48x48/actions/kevc-about.png</file>
     <file>icons/hicolor/48x48/actions/kevc-array-variable.png</file>
@@ -497,6 +515,12 @@
     <file>icons/hicolor/48x48/actions/kevc-unpinned.png</file>
     <file>icons/hicolor/48x48/actions/kevc-warning.png</file>
     <file>icons/hicolor/48x48/actions/kevc-watch.png</file>
+    <file>icons/hicolor/48x48/actions/kevc-web-build.png</file>
+    <file>icons/hicolor/48x48/actions/kevc-web-check.png</file>
+    <file>icons/hicolor/48x48/actions/kevc-web-install.png</file>
+    <file>icons/hicolor/48x48/actions/kevc-web-packages.png</file>
+    <file>icons/hicolor/48x48/actions/kevc-web-run.png</file>
+    <file>icons/hicolor/48x48/actions/kevc-web-tests.png</file>
     <file>icons/hicolor/48x48/actions/kevc-workspace.png</file>
   </gresource>
 </gresources>

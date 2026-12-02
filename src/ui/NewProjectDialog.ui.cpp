@@ -32,12 +32,20 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
         <child>
           <object class="GtkFrame">
             <child>
-              <object class="GtkListBox" id="templates_">
-                <property name="selection-mode">browse</property>
-                <property name="activate-on-single-click">false</property>
-                <style>
-                  <class name="boxed-list"/>
-                </style>
+              <object class="GtkScrolledWindow" id="templatesScroll_">
+                <property name="hscrollbar-policy">never</property>
+                <property name="propagate-natural-height">true</property>
+                <property name="max-content-height">600</property>
+                <property name="overlay-scrolling">false</property>
+                <child>
+                  <object class="GtkListBox" id="templates_">
+                    <property name="selection-mode">browse</property>
+                    <property name="activate-on-single-click">false</property>
+                    <style>
+                      <class name="boxed-list"/>
+                    </style>
+                  </object>
+                </child>
               </object>
             </child>
           </object>
@@ -146,6 +154,7 @@ const char* NewProjectDialogUi::ui() {
 
 NewProjectDialogUi::NewProjectDialogUi(BaseObjectType* object, const Glib::RefPtr<Gtk::Builder>& builder)
     : Gtk::Window(object) {
+    templatesScroll_ = builder->get_widget<Gtk::ScrolledWindow>("templatesScroll_");
     templates_ = builder->get_widget<Gtk::ListBox>("templates_");
     name_ = builder->get_widget<Gtk::Entry>("name_");
     location_ = builder->get_widget<Gtk::Entry>("location_");

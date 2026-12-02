@@ -2,10 +2,12 @@
 
 #include "ui/WelcomePage.ui.h"
 
+#include "core/ProjectKinds.h"
 #include "core/RecentProjects.h"
 
 #include <filesystem>
 #include <map>
+#include <vector>
 
 namespace kevc {
 
@@ -21,6 +23,8 @@ public:
 
     // Lists the folders again (after one is opened, pinned or unpinned).
     void refresh();
+    // The keys listed beside them: those of what's open (core/ProjectKinds' welcomeKeys).
+    void setKeys(const std::vector<KeyHint>& keys);
 
     // A folder that exists was chosen.
     sigc::signal<void(const std::filesystem::path&)>& signalOpen() { return open_; }

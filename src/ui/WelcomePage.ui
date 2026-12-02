@@ -12,33 +12,133 @@
         <property name="margin-top">24</property>
         <property name="margin-bottom">24</property>
         <child>
-          <object class="GtkBox" id="lists_">
+          <object class="GtkBox">
             <property name="orientation">vertical</property>
-            <property name="spacing">4</property>
-            <property name="width-request">380</property>
+            <property name="spacing">20</property>
             <property name="valign">start</property>
-            <style>
-              <class name="kevc-welcome-projects"/>
-            </style>
+            <child>
+              <object class="GtkBox">
+                <property name="spacing">8</property>
+                <property name="homogeneous">true</property>
+                <child>
+                  <object class="GtkButton" id="newProject_">
+                    <property name="action-name">win.new-project</property>
+                    <property name="tooltip-text">New Project (Ctrl+Shift+N)</property>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="spacing">8</property>
+                        <property name="halign">center</property>
+                        <child>
+                          <object class="GtkImage">
+                            <property name="icon-name">kevc-classic-new-project</property>
+                            <property name="pixel-size">24</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkLabel">
+                            <property name="label">New Project…</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <style>
+                      <class name="kevc-welcome-button"/>
+                    </style>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkButton" id="openProject_">
+                    <property name="action-name">win.open-project</property>
+                    <property name="tooltip-text">Open a project or folder (Ctrl+O)</property>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="spacing">8</property>
+                        <property name="halign">center</property>
+                        <child>
+                          <object class="GtkImage">
+                            <property name="icon-name">kevc-classic-open-file</property>
+                            <property name="pixel-size">24</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkLabel">
+                            <property name="label">Open Project or Folder…</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <style>
+                      <class name="kevc-welcome-button"/>
+                    </style>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox" id="lists_">
+                <property name="orientation">vertical</property>
+                <property name="spacing">4</property>
+                <property name="width-request">380</property>
+                <property name="valign">start</property>
+                <style>
+                  <class name="kevc-welcome-projects"/>
+                </style>
+              </object>
+            </child>
           </object>
         </child>
         <child>
-          <object class="GtkLabel" id="shortcuts_">
-            <property name="label">Welcome to Kev-C++
-
-Ctrl+Shift+N  new project
-Ctrl+O        open a project or folder
-Ctrl+P        search files and text
-Ctrl+Shift+F  find in all files
-Ctrl+I        auto format the file or selection
-F9 / F10 / F11  compile / run / compile &amp; run
-F5            debug   (F6 step over, F7 step into, F8 continue)</property>
-            <property name="xalign">0</property>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">14</property>
             <property name="valign">start</property>
-            <property name="margin-top">20</property>
-            <style>
-              <class name="dim-label"/>
-            </style>
+            <property name="margin-top">12</property>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Welcome to Kev-C++</property>
+                <property name="xalign">0</property>
+                <style>
+                  <class name="dim-label"/>
+                </style>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="spacing">16</property>
+                <child>
+                  <object class="GtkLabel" id="keys_">
+                    <property name="label">Ctrl+Shift+N
+Ctrl+O
+Ctrl+P
+Ctrl+Shift+F
+Ctrl+I
+F9 / F10 / F11
+F5</property>
+                    <property name="xalign">0</property>
+                    <property name="yalign">0</property>
+                    <style>
+                      <class name="dim-label"/>
+                    </style>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkLabel" id="keyNames_">
+                    <property name="label">new project
+open a project or folder
+search files and text
+find in all files
+auto format the file or selection
+compile / run / compile and run
+debug (F6 step over, F7 step into, F8 continue)</property>
+                    <property name="xalign">0</property>
+                    <property name="yalign">0</property>
+                    <style>
+                      <class name="dim-label"/>
+                    </style>
+                  </object>
+                </child>
+              </object>
+            </child>
           </object>
         </child>
       </object>

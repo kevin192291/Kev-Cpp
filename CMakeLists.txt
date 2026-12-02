@@ -29,6 +29,7 @@ add_library(kevc_core STATIC
   src/core/CppStyle.cpp
   src/core/Dap.cpp
   src/core/Diagnostics.cpp
+  src/core/DockLayout.cpp
   src/core/EditorFont.cpp
   src/core/FileOps.cpp
   src/core/Format.cpp
@@ -50,6 +51,7 @@ add_library(kevc_core STATIC
   src/core/Servers.cpp
   src/core/Settings.cpp
   src/core/SvelteKit.cpp
+  src/core/StatusText.cpp
   src/core/Tabs.cpp
   src/core/TestReport.cpp
   src/core/UiCodegen.cpp

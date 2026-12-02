@@ -12,6 +12,18 @@ WelcomePage::WelcomePage(BaseObjectType* object, const Glib::RefPtr<Gtk::Builder
     refresh();
 }
 
+void WelcomePage::setKeys(const std::vector<KeyHint>& keys) {
+    // Two labels side by side, a line each per key, so the second column lines up in any font.
+    Glib::ustring left, right;
+    for (const KeyHint& hint : keys) {
+        if (!left.empty()) left += "\n", right += "\n";
+        left += hint.keys;
+        right += hint.does;
+    }
+    keys_->set_text(left);
+    keyNames_->set_text(right);
+}
+
 void WelcomePage::refresh() {
     while (Gtk::Widget* child = lists_->get_first_child()) lists_->remove(*child);
     rows_.clear();

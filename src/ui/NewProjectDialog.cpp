@@ -2,7 +2,10 @@
 
 #include "ui/Dialogs.h"
 
+#include <algorithm>
 #include <array>
+#include <string>
+#include <string_view>
 
 namespace kevc {
 
@@ -10,26 +13,35 @@ namespace {
 
 struct TemplateInfo {
     ProjectTemplate tmpl;
+    const char* group; // the heading it's listed under; templates of a group are together
     const char* icon;
     const char* title;
     const char* subtitle;
 };
 
+constexpr const char* kNative = "C and C++";
+constexpr const char* kWeb = "Web";
+
 constexpr std::array kTemplates{
-    TemplateInfo{ProjectTemplate::CppConsole, "kevc-cpp-logo", "C++ Console Application", "CMake + g++"},
-    TemplateInfo{ProjectTemplate::CppStatic, "kevc-static-library", "C++ Static Library",
+    TemplateInfo{ProjectTemplate::CppConsole, kNative, "kevc-cpp-logo", "C++ Console Application", "CMake + g++"},
+    TemplateInfo{ProjectTemplate::CppStatic, kNative, "kevc-static-library", "C++ Static Library",
                  "CMake + g++, builds lib<name>.a"},
-    TemplateInfo{ProjectTemplate::CppShared, "kevc-shared-library", "C++ Shared Library",
+    TemplateInfo{ProjectTemplate::CppShared, kNative, "kevc-shared-library", "C++ Shared Library",
                  "CMake + g++, builds lib<name>.so"},
-    TemplateInfo{ProjectTemplate::CConsole, "kevc-c-logo", "C Console Application", "Makefile + gcc"},
-    TemplateInfo{ProjectTemplate::GtkmmApp, "kevc-cpp-logo", "GTK 4 Application (gtkmm)",
+    TemplateInfo{ProjectTemplate::CConsole, kNative, "kevc-c-logo", "C Console Application", "Makefile + gcc"},
+    TemplateInfo{ProjectTemplate::GtkmmApp, kNative, "kevc-cpp-logo", "GTK 4 Application (gtkmm)",
                  "A window made in the GTK designer, in C++ (CMake + gtkmm)"},
-    TemplateInfo{ProjectTemplate::GtkCApp, "kevc-c-logo", "GTK 4 Application (C)",
+    TemplateInfo{ProjectTemplate::GtkCApp, kNative, "kevc-c-logo", "GTK 4 Application (C)",
                  "A window made in the GTK designer, in C (Makefile + GTK)"},
-    TemplateInfo{ProjectTemplate::WebTs, "kevc-ts-logo", "TypeScript Web App", "Served on http://localhost:5465"},
-    TemplateInfo{ProjectTemplate::SvelteKit, "kevc-svelte-logo", "SvelteKit App",
+    TemplateInfo{ProjectTemplate::WebTs, kWeb, "kevc-ts-logo", "TypeScript Web App",
+                 "Served on http://localhost:5465"},
+    TemplateInfo{ProjectTemplate::SvelteKit, kWeb, "kevc-svelte-logo", "SvelteKit App",
                  "Svelte 5 + TypeScript + Vite, made by sv create (downloads packages)"},
 };
+
+// The room the rest of the dialog, the window's title bar and a desktop panel take around the list
+// of project types (the dialog's own share is 206).
+constexpr int kAroundTheList = 300;
 
 } // namespace
 
@@ -59,6 +71,27 @@ NewProjectDialog::NewProjectDialog(BaseObjectType* object, const Glib::RefPtr<Gt
         row->append(*text);
         templates_->append(*row);
     }
+    // "C and C++" above the first six, "Web" above the last two: which kind of project each makes.
+    templates_->set_header_func([](Gtk::ListBoxRow* row, Gtk::ListBoxRow* before) {
+        const auto groupOf = [](Gtk::ListBoxRow* r) { return std::string_view(kTemplates.at(r->get_index()).group); };
+        if (before && groupOf(before) == groupOf(row)) {
+            row->unset_header();
+            return;
+        }
+        auto* heading = Gtk::make_managed<Gtk::Label>(std::string(groupOf(row)));
+        heading->set_xalign(0.0f);
+        heading->add_css_class("kevc-list-heading");
+        row->set_header(*heading);
+    });
+    // The whole list shows where the screen has room; on a short one (768 px) it scrolls instead of
+    // pushing Create off the bottom. The design keeps its scrollbar in view then (overlay scrolling
+    // off), since the last rows are below the edge.
+    if (auto surface = parent.get_surface())
+        if (auto monitor = parent.get_display()->get_monitor_at_surface(surface)) {
+            Gdk::Rectangle screen;
+            monitor->get_geometry(screen);
+            templatesScroll_->set_max_content_height(std::max(200, screen.get_height() - kAroundTheList));
+        }
     templates_->select_row(*templates_->get_row_at_index(0));
     location_->set_text(defaultLocation.string());
     closeOnEscape(*this);

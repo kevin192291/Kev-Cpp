@@ -8,7 +8,7 @@ The project is called Kev-C++ (Kev-Cpp in file and repo names), never Dev-K++.
 ## Build & test
 
 ```sh
-cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build   # 327 tests
+cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build   # 347 tests
 ./install.sh    # Release build in build/release → ~/.local, updates the copy in the applications menu
 ```
 
@@ -59,8 +59,10 @@ verified by driving the real app (see "GUI testing").
   message, the names a header declares, `#include` spellings, the HeaderIndex cache, a server's code
   actions), `Boilerplate` (the Boilerplate menu: snippet folders merged into a tree, headers,
   placeholders, indentation, which files a snippet fits, missing #includes, the installed SFML's
-  snippets, Save Selection's path), `Tabs` (which editor tabs each Close choice of the tabs' right-click
-  menu closes, the unsaved-changes question).
+  snippets, Save Selection's path, a project's own languages first), `Tabs` (which editor tabs each
+  Close choice of the tabs' right-click menu closes, the unsaved-changes question), `DockLayout` (the
+  bottom dock's height, which dock tabs keep their names when they don't all fit, where a reopened
+  panel's tab goes), `StatusText` (the status bar's wording: "1 error", Ln/Col, the project chip).
 - `src/app/` — `Application` (startup, toolchain check, accelerators, CSS, icon, the splash), `MainWindow`
   (everything wired together: actions, build/run, debugging, IntelliSense, dev server; its frame and
   menus are `MainWindow.ui`; MainWindowBoilerplate.cpp holds the Boilerplate menu's side).
@@ -90,7 +92,8 @@ verified by driving the real app (see "GUI testing").
 - `src/ui/` Dialogs (promptText/askChoice/showError/showInfo on MessageDialog, Kev-C++'s one message
   box; closeOnEscape, deleteWhenHidden), AboutWindow, PreferencesDialog (View → Preferences: the
   editors' font), ToolchainWindow, ServersWindow (Tools → Running Servers), NewProjectDialog, ProjectOptionsDialog (compiler/linker/packages), DockManager (panels docked
-  bottom/right/floating or closed; layout in `~/.config/kev-cpp/layout.json`), IconWidgets (TaskButton: makes a
+  bottom/right/floating or closed, tab names that give way to icons, the bottom dock's height; layout in
+  `~/.config/kev-cpp/layout.json`), IconWidgets (TaskButton: makes a
   designed button show Stop while its task runs; icon tab labels), QuickSearch (the menu bar's search field), SearchPanel (the left dock's Search
   tab: Find in Files), SearchMarkup (their shared highlighting), NpmPackagesDialog (a web project's
   Project → Packages), SplashWindow (start-up splash), WelcomePage (the Welcome tab), DevServerPanel,
@@ -187,10 +190,14 @@ verified by driving the real app (see "GUI testing").
 - **Keys GTK steals**: F10 opens the menubar and Alt+letter triggers mnemonics, so MainWindow claims
   F10 and Alt+P in a capture-phase key controller.
 - **Toolbar** (`MainWindow.ui`): plain buttons name their `win.*` action, so they grey out with it.
-  The Start/Stop ones (Compile, Run, Compile & Run, Rebuild, Clean, Debug, Continue, the dev server)
-  aren't bound: a `TaskButton` over each starts the task or stops it, and `updateToolbar()` owns their
-  enabled state (Stop must work while the action is off). A `Task` records which button started the
-  running build (`buildTask_`) or program (`programTask_`); that button shows Stop until it ends.
+  The Start/Stop ones (Compile, Run, Compile & Run, Rebuild, Clean, Debug, Continue, and the web
+  build group's Run in Browser, Check Types, Production Build) aren't bound: a `TaskButton` over each
+  starts the task or stops it, and `updateToolbar()` owns their enabled state (Stop must work while
+  the action is off). A `Task` records which button started the running build (`buildTask_`) or
+  program (`programTask_`); that button shows Stop until it ends. The "build" group is two boxes in
+  the design, `buildGroup_` (the compiler's) and `webBuildGroup_` (kevc-web-* icons; its buttons run
+  the same `win.run`, `win.compile`, `win.rebuild`); applyProfile shows the one the project uses.
+  The Debug button wears `kevc-debug` (the green bug) in web projects (`TaskButton::setIcon`).
   Icons are 24 px through the theme (`.kevc-toolbar button.image-button`). Call `updateToolbar()` after anything that
   starts or ends a build, program, debug session (or changes its state) or the dev server.
 - **Slate theme** (colours of Embarcadero Dev-C++ 6's dark style): `Application` switches the app to
@@ -219,7 +226,9 @@ verified by driving the real app (see "GUI testing").
 - **Toolbar groups / panels**: named groups (file, edit, build, debug, project, web) and closable
   panels, Auto/Shown/Hidden per profile in settings (`/toolbars/<id>/<profile>`, `/panels/<id>/<profile>`);
   `applyProfile()` after every open. Defaults live in `ProjectKinds.cpp` (web-only: web toolbar,
-  dev-server/env/tests/traces/deps panels). On top of that, what can't apply is gone, not just off
+  dev-server/tests panels; env, traces and deps start closed, so a web project has seven tabs, and
+  open from Tools → Environment Variables / Request Traces, Project → Outdated and Vulnerable
+  Packages or View → Panels). On top of that, what can't apply is gone, not just off
   by default, and one table decides it (the user's rule: working on one kind of project, never see
   another kind's things): `projectTools(profile, web_)` gives a `ProjectTools` (compiler, gdb,
   debugger, webBuild, devServer, packageJson, svelteKit) that `toolbarGroupApplies`, `panelApplies`,
@@ -229,8 +238,12 @@ verified by driving the real app (see "GUI testing").
   debugger (js-debug launches Vite), so its debug group, Debug panel, Watches tab and the whole Debug
   menu go (updateMenus takes `debugMenu_` out of `menubar_` and puts it back after Execute); the npm
   buttons, menu items and the Tests/Dependencies panels wait for a package.json; env/traces need
-  SvelteKit. Nothing or a plain folder open keeps Dev-C++'s look (compiler and debugger buttons
-  greyed out, `kNoProjectLooksNative`) and shows nothing of the web's. `recheckWebProject()` (before
+  SvelteKit. Nothing or a plain folder open uses none of the tools: the file and edit groups and the
+  Terminal show, the Project menu waits for a folder, Execute for something to build, Debug for a
+  debugger (updateMenus takes each out of `menubar_` and puts it back before the next one present).
+  In web projects the compiler and compile-log panels are titled Problems and Output
+  (`DockManager::setTitle`, `win.panel-problems`/`-output` in View → Panels, `logName()` in
+  messages). `recheckWebProject()` (before
   a build, the dev server, Install, JS debugging and Toolchain Info) re-applies the profile when
   package.json changed what the project uses. `ProjectKindsTest` holds the whole table, one letter
   per case. Such items are also left out of View → Toolbars/Panels. `updateMenus()` runs on every applyProfile: the design's Project,
@@ -239,6 +252,37 @@ verified by driving the real app (see "GUI testing").
   Project/Close Folder list every item with `hidden-when="action-disabled"`, and it (or
   updateToolbar) disables the actions that don't apply. Install Dependencies' label is the design's
   with "npm" replaced by the project's package manager.
+- **Dock tabs and the bottom dock's height** (DockManager, decisions in core/DockLayout): when a
+  dock's tabs don't fit, names go from the right and icons stay (the selected tab keeps its name
+  first; the name becomes the tooltip), so the row never gets GtkNotebook's scroll arrows. Widths are
+  estimated, not measured, since a hidden name has no width to ask: `tabChrome_`/`tabGap_`/
+  `tabInset_` start at the Default theme's 24/8/8 and are re-read from the widgets only while every
+  tab is in view (a scrolling row puts the first tab after an arrow). `notebook.kevc-dock tab` has
+  `min-width: 0`, or GTK's 30 px minimum makes bare tabs wider than estimated. The bottom dock is
+  fitted in the same frame as a resize: `columnWidth_`, an untargetable GtkDrawingArea in
+  `editorArea_`, reports the column's width through its `resize` signal, and GTK loops the layout
+  phase before painting. The ⋮ button is on the selected tab only; a right-click on any tab selects
+  it and opens its menu from idle. A reopened panel goes back to its registered place
+  (`dock::reopenPosition`). Height: 30% of the column, 200 px at least (`dock::bottomHeight`), until
+  the user drags the divider; a drag is a `position` change while a pointer button is down (a legacy
+  controller on the window in the capture phase, made with the C API: gtkmm 4.10 has no wrapper, and
+  DockManager keeps its own reference since the window drops its controllers first). The chosen
+  height is `bottomHeight` in layout.json.
+- **Status bar** (`statusBar_`): `status_`, then `cursorLabel_` (Ln/Col and the selection's length
+  from `EditorTab::signalCursorMoved`, hidden when the current page isn't an editor) and
+  `projectChip_` (`updateTitle()`, which applyProfile and the Debug/Release list call: name, kind,
+  then the configuration or a web project's package manager; hidden with nothing open). View → Project/Bottom/Right Panel are
+  boolean actions that follow each dock's `visible` (`dockToggles_`), greyed for an empty dock.
+- **Boilerplate for the open project**: a top-level folder's `_folder.txt` may say `projects: cpp c`
+  (or `web`, `svelte`); `boilerplate::forProject` moves the other kinds' folders into Other
+  Languages. MainWindow keeps the scanned tree (`boilerplateScanned_`) and `arrangeBoilerplate()`
+  runs on every applyProfile. `BuiltInLanguageFoldersNameTheirProjects` fails for a new built-in
+  language folder without the line.
+- **Welcome tab's keys** are `welcomeKeys(ProjectTools)` in two labels side by side (aligned in any
+  font): F9 is "check types" in a web project, and nothing open lists no build or debug keys.
+- **New Project's list** has "C and C++" and "Web" headings (the list box's header function; each
+  template names its group) and scrolls inside a height taken from the monitor, so Create stays on a
+  768 px screen.
 - **JS debugging**: js-debug's `dapDebugServer.js` on a free port; the root `pwa-node` session launches
   Vite; js-debug's `startDebugging` reverse requests each get a new TCP session; once Vite prints its
   URL a `pwa-chrome` session opens it if a Chromium-based browser is found (`/web/chrome`), else the
@@ -596,9 +640,10 @@ Roadmap: docs/ROADMAP.md. Done: M0 (foundations), W1–W5 (web/SvelteKit, includ
 browser debugging, checked end to end) G1–G3 (GTK designer: model, preview, properties; palette, drag and
 drop, signals; gtkmm/C code, GTK 4 app templates). Now: G4 (Kev-C++'s own windows in its designer;
 the user's goal is to develop Kev-C++ entirely in Kev-C++). Then S1 (STM32). Each milestone gets its
-own plan first. Alongside: U1 (one project type at a time, fit and finish; docs/ROADMAP.md) has step 1
-done (what shows per project type); steps 2–4 (web build group and icons, bottom dock, fit-and-finish
-list) wait for the user's four decisions listed there.
+own plan first. U1 (one project type at a time, fit and finish; docs/ROADMAP.md) is done: what shows
+per project type, the web build group and icons, the bottom dock and the fit-and-finish list. Its
+four decisions took the recommended option each, since the user said "let's do the work" without
+choosing; they're listed there in case one is turned round.
 
 ## Conventions
 

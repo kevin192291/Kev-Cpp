@@ -10,6 +10,7 @@ add_executable(kevc_tests
   CppStyleTest.cpp
   DapTest.cpp
   DiagnosticsTest.cpp
+  DockLayoutTest.cpp
   EditorFontTest.cpp
   FileOpsTest.cpp
   FormatTest.cpp
@@ -30,6 +31,7 @@ add_executable(kevc_tests
   ServersTest.cpp
   SettingsTest.cpp
   SvelteKitTest.cpp
+  StatusTextTest.cpp
   TabsTest.cpp
   ToolLocatorTest.cpp
   ToolchainTest.cpp

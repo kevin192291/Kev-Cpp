@@ -1,3 +1,4 @@
 label: Svelte/SvelteKit
 order: 20
 section: languages
+projects: svelte

@@ -82,4 +82,10 @@ A folder may hold `_folder.txt` with the same `label`, `order` and `section` lin
 ```
 label: C/C++
 order: 10
+projects: cpp c
 ```
+
+`projects:` is for a folder at the top of the menu, and names the kinds of project it's written for:
+`cpp`, `c`, `web` (any TypeScript project) and `svelte` (Svelte and SvelteKit projects). With a
+project open, the top-level folders written for other kinds move into one **Other Languages**
+submenu, so the menu starts with the project's own. A folder without the line stays where it is.

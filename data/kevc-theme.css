@@ -263,6 +263,27 @@ scrollbar slider:hover {
   outline-offset: -2px;
 }
 
+/* The status bar's right end: what's open ("cppapp · C++ · CMake"). */
+.kevc-project-chip {
+  background-color: @kevc_panel;
+  border-radius: 9px;
+  padding: 0 9px;
+}
+
+/* A heading inside a list (New Project's "C and C++" and "Web"). */
+.kevc-list-heading {
+  background-color: @kevc_chrome;
+  color: @kevc_dim;
+  font-weight: bold;
+  font-size: 0.9em;
+  padding: 5px 10px 4px 10px;
+}
+
+/* The Welcome tab's New Project and Open buttons */
+.kevc-welcome-button {
+  padding: 8px 12px;
+}
+
 /* The Welcome tab's pinned and recent projects */
 .kevc-welcome-list {
   border: 1px solid @kevc_deep;
@@ -298,6 +319,13 @@ scrollbar slider:hover {
 .kevc-search-option:checked {
   background-color: @kevc_accent;
   color: @kevc_fg;
+}
+
+/* The docks' panel tabs lose their names from the right when the row is too narrow for them all
+   (DockManager::fitTabs). GTK's 30 px minimum would make a tab that's only an icon 14 px wider than
+   its icon needs, and the row would scroll sooner. */
+notebook.kevc-dock > header > tabs > tab {
+  min-width: 0;
 }
 
 /* The left dock's tabs: only the selected one has its name (MainWindow::compactLeftTabs). */

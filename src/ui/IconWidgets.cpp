@@ -14,8 +14,7 @@ Gtk::Widget* makeIconLabel(const char* icon, const Glib::ustring& text) {
 TaskButton::TaskButton(Gtk::Button& button, const char* runningIcon, Glib::ustring runningTooltip,
                        Glib::ustring runningLabel)
     : button_(button), runningIcon_(runningIcon), tooltip_(button.get_tooltip_text()),
-      runningTooltip_(std::move(runningTooltip)), designTooltip_(tooltip_), designRunningTooltip_(runningTooltip_),
-      runningLabel_(std::move(runningLabel)) {
+      runningTooltip_(std::move(runningTooltip)), runningLabel_(std::move(runningLabel)) {
     // The icon and label the design gave it: its icon-name, or the button's child, or in a box there.
     Gtk::Widget* child = button.get_child();
     if (!button.get_icon_name().empty()) {
@@ -31,6 +30,7 @@ TaskButton::TaskButton(Gtk::Button& button, const char* runningIcon, Glib::ustri
         text_ = dynamic_cast<Gtk::Label*>(child);
     }
     if (image_ && !iconName_) icon_ = image_->get_icon_name();
+    designIcon_ = icon_;
     if (text_) label_ = text_->get_label();
     button.signal_clicked().connect(sigc::track_obj(
         [this] {
@@ -46,9 +46,9 @@ void TaskButton::setRunning(bool running) {
     update();
 }
 
-void TaskButton::setTooltips(Glib::ustring tooltip, Glib::ustring runningTooltip) {
-    tooltip_ = std::move(tooltip);
-    runningTooltip_ = std::move(runningTooltip);
+void TaskButton::setIcon(Glib::ustring icon) {
+    if (icon == icon_) return;
+    icon_ = std::move(icon);
     update();
 }
 

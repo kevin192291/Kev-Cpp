@@ -1,5 +1,7 @@
 #include "core/ProjectKinds.h"
 
+#include "core/Settings.h"
+
 #include <gtest/gtest.h>
 
 #include <filesystem>
@@ -45,16 +47,16 @@ struct Row {
 
 } // namespace
 
-// The first two columns (nothing, a plain folder) keep Dev-C++'s look: the compiler's and debugger's
-// groups and panels are there, greyed out. They'd be '0' with kNoProjectLooksNative off.
+// The first two columns (nothing, a plain folder) have nothing to build, run or debug: they show the
+// file and edit groups and the Terminal, and the rest arrives with a project.
 TEST(ProjectKinds, ToolbarGroupsShowOnlyWhereTheirToolIs) {
     const std::vector<Row> rows{
         {"file", "11111111"},
         {"edit", "11111111"},
-        {"build", "11111111"},
-        {"debug", "11110011"},   // plain TypeScript has no debugger
-        {"project", "11110000"}, // Project Options: the compiler's
-        {"web", "00001111"},     // never with C or C++, nor before a project is open
+        {"build", "00111111"},   // the compiler's buttons, or a web project's own
+        {"debug", "00110011"},   // plain TypeScript has no debugger
+        {"project", "00110000"}, // Project Options: the compiler's
+        {"web", "00000111"},     // npm's buttons and Running Servers; never with C or C++
     };
     for (const Row& row : rows)
         for (size_t i = 0; i < kOpen.size(); ++i)
@@ -64,10 +66,10 @@ TEST(ProjectKinds, ToolbarGroupsShowOnlyWhereTheirToolIs) {
 
 TEST(ProjectKinds, PanelsShowOnlyWhereTheirToolIs) {
     const std::vector<Row> rows{
-        {"compiler", "11111111"},
-        {"compile-log", "11111111"},
-        {"run", "11111111"},
-        {"debug", "11110011"},
+        {"compiler", "00111111"},
+        {"compile-log", "00111111"},
+        {"run", "00111111"},
+        {"debug", "00110011"},
         {"terminal", "11111111"},
         {"dev-server", "00001111"},
         {"tests", "00000111"}, // npm's: they wait for a package.json
@@ -81,19 +83,51 @@ TEST(ProjectKinds, PanelsShowOnlyWhereTheirToolIs) {
                 << "the " << row.id << " panel with " << kOpen[i].name << " open";
 }
 
+TEST(ProjectKinds, AWebProjectStartsWithSevenPanels) {
+    // The ones a SvelteKit project uses all the time; Environment, Traces and Dependencies are
+    // opened from the menus, or the dock would have more tabs than it can name.
+    const Settings settings; // in memory: every panel on Auto
+    std::string open;
+    for (const char* panel :
+         {"compiler", "compile-log", "run", "debug", "terminal", "dev-server", "tests", "env", "traces", "deps"})
+        if (panelShown(settings, panel, "web")) open += std::string(panel) + " ";
+    EXPECT_EQ(open, "compiler compile-log run debug terminal dev-server tests ");
+}
+
 TEST(ProjectKinds, EachProjectsTools) {
     auto letters = [](bool ProjectTools::* tool) {
         std::string out;
         for (const Open& open : kOpen) out += toolsOf(open).*tool ? '1' : '0';
         return out;
     };
-    EXPECT_EQ(letters(&ProjectTools::compiler), "11110000");
-    EXPECT_EQ(letters(&ProjectTools::gdb), "11110000"); // the GDB Console never shows in a web project
-    EXPECT_EQ(letters(&ProjectTools::debugger), "11110011");
+    EXPECT_EQ(letters(&ProjectTools::compiler), "00110000");
+    EXPECT_EQ(letters(&ProjectTools::gdb), "00110000"); // the GDB Console never shows in a web project
+    EXPECT_EQ(letters(&ProjectTools::debugger), "00110011");
     EXPECT_EQ(letters(&ProjectTools::webBuild), "00001111");
     EXPECT_EQ(letters(&ProjectTools::devServer), "00001111"); // no server commands outside web projects
     EXPECT_EQ(letters(&ProjectTools::packageJson), "00000111");
     EXPECT_EQ(letters(&ProjectTools::svelteKit), "00000001");
+}
+
+TEST(ProjectKinds, TheWelcomeTabListsTheKeysOfWhatsOpen) {
+    auto keysOf = [](const Open& open) {
+        std::string out;
+        for (const KeyHint& hint : welcomeKeys(toolsOf(open))) out += hint.keys + "=" + hint.does + "; ";
+        return out;
+    };
+    const std::string always = "Ctrl+Shift+N=new project; Ctrl+O=open a project or folder; "
+                               "Ctrl+P=search files and text; Ctrl+Shift+F=find in all files; "
+                               "Ctrl+I=auto format the file or selection; ";
+    const std::string debug = "F5=debug (F6 step over, F7 step into, F8 continue); ";
+    const std::string compile = "F9 / F10 / F11=compile / run / compile and run; ";
+    const std::string web = "F9 / F10=check types / run in the browser; Ctrl+F12=production build; ";
+    EXPECT_EQ(keysOf(kOpen[0]), always); // nothing open: no key that would do nothing
+    EXPECT_EQ(keysOf(kOpen[1]), always);
+    EXPECT_EQ(keysOf(kOpen[2]), always + compile + debug);
+    EXPECT_EQ(keysOf(kOpen[3]), always + compile + debug);
+    EXPECT_EQ(keysOf(kOpen[4]), always + web); // plain TypeScript has no debugger
+    EXPECT_EQ(keysOf(kOpen[6]), always + web + debug);
+    EXPECT_EQ(keysOf(kOpen[7]), always + web + debug);
 }
 
 TEST(ProjectKinds, APackageJsonOnlyCountsInAWebProject) {

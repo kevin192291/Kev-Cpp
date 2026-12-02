@@ -24,6 +24,9 @@ protected:
     WelcomePageUi(BaseObjectType* object, const Glib::RefPtr<Gtk::Builder>& builder);
 
     // The objects with an id.
+    Gtk::Button* newProject_ = nullptr;
+    Gtk::Button* openProject_ = nullptr;
     Gtk::Box* lists_ = nullptr;
-    Gtk::Label* shortcuts_ = nullptr;
+    Gtk::Label* keys_ = nullptr;
+    Gtk::Label* keyNames_ = nullptr;
 };

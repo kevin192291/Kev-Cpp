@@ -101,6 +101,13 @@ public:
     sigc::signal<void(bool)>& signalModifiedChanged() { return modifiedChanged_; }
     sigc::signal<void(int)>& signalMatchCountChanged() { return matchCountChanged_; }
     sigc::signal<void()>& signalSaved() { return saved_; }
+    // The cursor moved or the selection changed (the status bar's Ln/Col).
+    sigc::signal<void()>& signalCursorMoved() { return cursorMoved_; }
+    // The cursor's line and column, from 1, and how many characters are selected.
+    struct CursorPlace {
+        int line = 1, column = 1, selected = 0;
+    };
+    CursorPlace cursorPlace() const;
     // A breakpoint was added, changed or (nullopt) removed: the gutter, toggleBreakpoint() or setBreakpoint().
     sigc::signal<void(int line, std::optional<Breakpoint>)>& signalBreakpointChanged() { return breakpointChanged_; }
 
@@ -132,6 +139,7 @@ private:
     sigc::signal<void(bool)> modifiedChanged_;
     sigc::signal<void(int)> matchCountChanged_;
     sigc::signal<void()> saved_;
+    sigc::signal<void()> cursorMoved_;
     sigc::signal<void(int, std::optional<Breakpoint>)> breakpointChanged_;
     void removeBreakpointMarks(int line); // and their live values
     void placeLiveLabels();

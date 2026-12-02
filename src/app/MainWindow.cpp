@@ -11,6 +11,7 @@
 #include "core/BuildFiles.h"
 #include "core/Mi.h"
 #include "core/ProjectKinds.h"
+#include "core/StatusText.h"
 #include "debug/DapViews.h"
 #include "debug/DebugHover.h"
 #include "lsp/LspBridges.h"
@@ -390,9 +391,24 @@ void MainWindow::buildActions() {
     add_action("boilerplate-save", [this] { saveSelectionAsBoilerplate(); });
     add_action("boilerplate-folder", [this] { openBoilerplateFolder(); });
     // View
-    add_action("toggle-left-dock", [this] { leftDock_->set_visible(!leftDock_->get_visible()); });
-    add_action("toggle-bottom-dock", [this] { bottomDock_->set_visible(!bottomDock_->get_visible()); });
-    add_action("toggle-right-dock", [this] { rightDock_->set_visible(!rightDock_->get_visible()); });
+    // View → Project Panel, Bottom Panel and Right Panel are ticked while the dock shows. A dock
+    // also shows and hides itself (a panel dragged to the empty right dock, a build bringing the
+    // Compiler tab up), so the tick follows the dock, and an empty dock's item is greyed out.
+    auto dockToggle = [this](const char* name, Gtk::Notebook* dock) {
+        auto action = add_action_bool(name, [dock] { dock->set_visible(!dock->get_visible()); }, dock->get_visible());
+        auto follow = [action, dock] {
+            action->set_state(Glib::Variant<bool>::create(dock->get_visible()));
+            action->set_enabled(dock->get_n_pages() > 0);
+        };
+        dock->property_visible().signal_changed().connect(follow);
+        dock->signal_page_added().connect([follow](Gtk::Widget*, guint) { follow(); });
+        // (Not page-removed: GtkNotebook may emit it as the window is destroyed.)
+        dockToggles_.push_back(follow);
+        follow();
+    };
+    dockToggle("toggle-left-dock", leftDock_);
+    dockToggle("toggle-bottom-dock", bottomDock_);
+    dockToggle("toggle-right-dock", rightDock_);
     add_action("reset-panels", [this] {
         docks_->resetLayout();
         setStatus("Panels moved back to the bottom");
@@ -414,14 +430,15 @@ void MainWindow::buildActions() {
     }
     for (const char* id : kPanels) {
         const std::string panel = id;
-        panelActions_[panel] = add_action_bool(
-            "panel-" + panel,
-            [this, panel] {
-                const bool show = docks_->closed(panel);
-                setPanelShownHere(panel, show);
-                docks_->setClosed(panel, !show);
-            },
-            true);
+        auto toggle = [this, panel] {
+            const bool show = docks_->closed(panel);
+            setPanelShownHere(panel, show);
+            docks_->setClosed(panel, !show);
+        };
+        panelActions_[panel] = add_action_bool("panel-" + panel, toggle, true);
+        // The same panels under their web names.
+        if (panel == "compiler") webPanelActions_[panel] = add_action_bool("panel-problems", toggle, true);
+        if (panel == "compile-log") webPanelActions_[panel] = add_action_bool("panel-output", toggle, true);
     }
     // Project
     add_action("project-add-file", [this] { newFile(); });
@@ -488,6 +505,14 @@ void MainWindow::buildActions() {
     add_action("dev-server", [this] { toggleDevServer(); });
     add_action("dev-server-open", [this] { openInBrowser(); });
     add_action("running-servers", [this] { ServersWindow::create(*this)->present(); });
+    // The web panels that start closed, by name in the menus: opened, and kept open in this project.
+    auto openPanel = [this](const char* id, Gtk::Widget& panel) {
+        setPanelShownHere(id, true);
+        showBottomPage(panel);
+    };
+    add_action("show-env", [this, openPanel] { openPanel("env", *envPanel_); });
+    add_action("show-traces", [this, openPanel] { openPanel("traces", *tracesPanel_); });
+    add_action("show-deps", [this, openPanel] { openPanel("deps", *depsPanel_); });
     add_action("toolchain-info", [this] { showToolchainInfo(); });
     add_action("about", [this] { showAbout(); });
     add_action("check-updates", [this] { checkForUpdates(); });
@@ -510,19 +535,27 @@ void MainWindow::setupToolbar() {
     continueTask_ = std::make_unique<TaskButton>(*continueButton_, "kevc-pause", "Pause");
     continueTask_->signalStart().connect([this] { activate_action("win.debug-continue"); });
     continueTask_->signalStop().connect([this] { activate_action("win.debug-pause"); });
-    devServerTask_ = std::make_unique<TaskButton>(*devServerButton_, "kevc-stop", "Stop the dev server");
-    devServerTask_->signalStart().connect([this] { startDevServer(false); });
-    devServerTask_->signalStop().connect([this] {
-        if (devServer_) devServer_->stop();
-    });
+    // A web project's build buttons run the same tasks under their own names and icons.
+    auto webTask = [this](Task t, Gtk::Button& button, const char* action, const char* stopTooltip) {
+        auto b = std::make_unique<TaskButton>(button, "kevc-stop", stopTooltip);
+        b->signalStart().connect([this, action] { activate_action(action); });
+        b->signalStop().connect([this, t] { stopTask(t); });
+        webTaskButtons_[t] = std::move(b);
+    };
+    webTask(Task::Run, *webRunButton_, "win.run", "Stop the dev server (Ctrl+F2)");
+    webTask(Task::Compile, *webCheckButton_, "win.compile", "Stop checking (Ctrl+F2)");
+    webTask(Task::Rebuild, *webBuildButton_, "win.rebuild", "Stop building (Ctrl+F2)");
     // The choice belongs to the project (saved in it); applyProfile sets it when one opens.
     configDrop_->property_selected().signal_changed().connect([this] {
+        updateTitle(); // the status bar's chip names the configuration
         if (!session_ || applyingProfile_) return;
         session_->project().ui.buildConfig = configDrop_->get_selected() == 1 ? "Release" : "";
         saveProjectUi();
     });
+    // The build group is one of two boxes: the compiler's, or a web project's.
     toolbarGroups_ = {{"file", fileGroup_},   {"edit", editGroup_},       {"build", buildGroup_},
-                      {"debug", debugGroup_}, {"project", projectGroup_}, {"web", webGroup_}};
+                      {"build", webBuildGroup_}, {"debug", debugGroup_}, {"project", projectGroup_},
+                      {"web", webGroup_}};
     updateToolbarRows();
     updateToolbar();
 }
@@ -556,43 +589,45 @@ void MainWindow::updateToolbarRows() {
 }
 
 void MainWindow::applyProfile() {
+    const std::string before = profile_;
     profile_ = profileFor(session_ ? &session_->project() : nullptr, !folder_.empty());
     projectTools_ = projectTools(profile_, web_);
     const ProjectTools& tools = projectTools_;
     for (auto& [id, box] : toolbarGroups_) {
         const bool shown = toolbarGroupApplies(id, tools) && toolbarShown(id);
-        box->set_visible(shown);
+        // Of the build group's two boxes, the one for this kind of project.
+        const bool mine = box == buildGroup_ ? tools.compiler : box == webBuildGroup_ ? tools.webBuild : true;
+        box->set_visible(shown && mine);
         if (auto it = toolbarActions_.find(id); it != toolbarActions_.end())
             it->second->set_state(Glib::Variant<bool>::create(shown));
     }
-    // Buttons for the compiler only (a web project has no Debug/Release build and nothing to clean),
-    // npm's only once there's a package.json, and what the build buttons mean in a web project.
-    const bool native = tools.compiler, web = tools.webBuild;
-    configDrop_->set_visible(native);
+    // npm's buttons wait for a package.json; Running Servers is for SvelteKit projects.
     for (Gtk::Widget* npm :
-         std::initializer_list<Gtk::Widget*>{installButton_, npmPackagesButton_, testsButton_, scriptsButton_})
+         std::initializer_list<Gtk::Widget*>{installButton_, npmPackagesButton_, scriptsButton_, webTestsButton_})
         npm->set_visible(tools.packageJson);
-    serversButton_->set_visible(tools.svelteKit); // Running Servers is for SvelteKit projects
+    serversButton_->set_visible(tools.svelteKit);
     applyingProfile_ = true;
     configDrop_->set_selected(session_ && session_->project().ui.buildConfig == "Release" ? 1 : 0);
     applyingProfile_ = false;
-    if (!taskButtons_.empty()) {
-        taskButtons_.at(Task::Clean)->button().set_visible(native);
-        if (web) {
-            taskButtons_.at(Task::Compile)->setTooltips("Check types (F9)", "Stop checking (Ctrl+F2)");
-            taskButtons_.at(Task::Run)->setTooltips("Run: start the dev server and open the browser (F10)",
-                                                    "Stop the dev server (Ctrl+F2)");
-            taskButtons_.at(Task::CompileRun)->setTooltips("Check types, then run (F11)", "Stop (Ctrl+F2)");
-            taskButtons_.at(Task::Rebuild)->setTooltips("Production build (Ctrl+F12)", "Stop building (Ctrl+F2)");
-        } else {
-            for (Task t : {Task::Compile, Task::Run, Task::CompileRun, Task::Rebuild})
-                taskButtons_.at(t)->resetTooltips();
-        }
+    // Debug starts gdb from Dev-C++'s tick, js-debug from the bug that's on the Debug tab.
+    if (auto it = taskButtons_.find(Task::Debug); it != taskButtons_.end()) {
+        if (tools.webBuild) it->second->setIcon("kevc-debug");
+        else it->second->resetIcon();
     }
     updateToolbarRows();
-    if (docks_)
+    if (docks_) {
+        // A web project has no compiler: the same two panels hold its type errors and its tools' output.
+        docks_->setTitle("compiler", tools.webBuild ? "Problems" : "Compiler");
+        docks_->setTitle("compile-log", tools.webBuild ? "Output" : "Compile Log");
         for (const auto& [id, title] : docks_->panels())
             docks_->setClosed(id, !(panelApplies(id, tools) && panelShownHere(id)));
+        // Another kind of project brings its own panels: start on the first, as a new window does
+        // (with nothing open the Terminal was the only tab, and it would stay selected).
+        if (profile_ != before && bottomDock_->get_n_pages() > 0) bottomDock_->set_current_page(0);
+    }
+    arrangeBoilerplate(); // the project's own languages first
+    if (welcomePage_) welcomePage_->setKeys(welcomeKeys(tools));
+    updateTitle(); // the status bar's chip: the project's kind and what its builds use
     // gdb's console and the Watches tab belong to a debugger the project has.
     debugPanel_->setGdbConsoleShown(tools.gdb);
     if (watchesPage_->get_visible() != tools.debugger) {
@@ -622,8 +657,9 @@ void MainWindow::updateMenus() {
     if (tools.devServer) pick(toolsMenu_, {toolsWebSection_, toolsSection_});
     else pick(toolsMenu_, {toolsSection_});
 
-    // The Debug menu leaves the bar where there's no debugger (plain TypeScript), and comes back
-    // after Execute, where the design has it.
+    // A menu with nothing to offer leaves the bar: Project until a folder is open, Execute until a
+    // project that builds, Debug where there's no debugger (plain TypeScript too). Each comes back
+    // where the design has it, before whichever of the menus after it is there.
     auto positionOf = [this](const Glib::RefPtr<Gio::Menu>& submenu) {
         GMenuModel* bar = G_MENU_MODEL(menubar_->gobj());
         for (int i = 0; i < g_menu_model_get_n_items(bar); ++i) {
@@ -634,14 +670,27 @@ void MainWindow::updateMenus() {
         }
         return -1;
     };
-    if (const int at = positionOf(debugMenu_); at >= 0 && !tools.debugger) {
-        char* label = nullptr;
-        if (g_menu_model_get_item_attribute(G_MENU_MODEL(menubar_->gobj()), at, G_MENU_ATTRIBUTE_LABEL, "s", &label))
-            debugMenuLabel_ = label;
-        g_free(label);
-        menubar_->remove(at);
-    } else if (at < 0 && tools.debugger) {
-        menubar_->insert_submenu(positionOf(executeMenu_) + 1, debugMenuLabel_, debugMenu_);
+    const std::pair<Glib::RefPtr<Gio::Menu>, bool> barMenus[3] = {
+        {projectMenu_, !folder_.empty()}, {executeMenu_, tools.builds()}, {debugMenu_, tools.debugger}};
+    for (int i = 2; i >= 0; --i) { // from the right, so each finds what follows it already in place
+        const auto& [menu, show] = barMenus[i];
+        const int at = positionOf(menu);
+        if (at >= 0 && !show) {
+            char* label = nullptr;
+            GMenuModel* bar = G_MENU_MODEL(menubar_->gobj());
+            if (g_menu_model_get_item_attribute(bar, at, G_MENU_ATTRIBUTE_LABEL, "s", &label))
+                barMenuLabels_[i] = label;
+            g_free(label);
+            menubar_->remove(at);
+        } else if (at < 0 && show) {
+            int before = positionOf(toolsMenu_);
+            for (int j = i + 1; j < 3; ++j)
+                if (const int p = positionOf(barMenus[j].first); p >= 0) {
+                    before = p;
+                    break;
+                }
+            menubar_->insert_submenu(before, barMenuLabels_[i], menu);
+        }
     }
 
     // Install Dependencies names the project's package manager where the design says npm.
@@ -670,7 +719,9 @@ void MainWindow::updateMenus() {
 
     // View → Toolbars and Panels list only what can apply (their items hide while the action is off).
     for (const auto& [id, action] : toolbarActions_) action->set_enabled(toolbarGroupApplies(id, tools));
-    for (const auto& [id, action] : panelActions_) action->set_enabled(panelApplies(id, tools));
+    for (const auto& [id, action] : panelActions_)
+        action->set_enabled(panelApplies(id, tools) && !(tools.webBuild && webPanelActions_.count(id)));
+    for (const auto& [id, action] : webPanelActions_) action->set_enabled(tools.webBuild);
 }
 
 void MainWindow::setupLeftDock() {
@@ -788,9 +839,13 @@ void MainWindow::setupEditorArea() {
     // Not page-removed: if GtkNotebook removed its pages as the window is destroyed, after this
     // object's members are gone, the handler would run on them. removeEditor and addDocumentPage call
     // updateTabActions themselves.
-    editors_->signal_switch_page().connect([this](Gtk::Widget*, guint) { updateTabActions(); });
+    editors_->signal_switch_page().connect([this](Gtk::Widget* page, guint) {
+        updateTabActions();
+        updateCursorLabel(dynamic_cast<EditorTab*>(page)); // none for the Welcome tab or a design
+    });
     editors_->signal_page_reordered().connect([this](Gtk::Widget*, guint) { updateTabActions(); });
     updateTabActions();
+    updateCursorLabel(currentEditor());
 }
 
 void MainWindow::on_find_changed() {
@@ -852,7 +907,9 @@ void MainWindow::on_replace_all_clicked() {
 void MainWindow::setupBottomDock() {
     // Every panel can be dragged to the right dock or out into its own window, or moved from the
     // menu on its tab.
-    docks_ = std::make_unique<DockManager>(*this, *bottomDock_, *rightDock_, *rightPaned_);
+    docks_ = std::make_unique<DockManager>(*this, *bottomDock_, *rightDock_, *rightPaned_, *vpaned_);
+    // The middle column's width is the bottom dock's: its tabs show the names that fit.
+    columnWidth_->signal_resize().connect([this](int width, int) { docks_->widthChanged(width); });
     docks_->add("compiler", "Compiler", *compilerPanel_, "kevc-error-list");
     docks_->add("compile-log", "Compile Log", *compileLog_, "kevc-compile");
     docks_->add("run", "Run", *runConsole_, "kevc-run");
@@ -860,14 +917,16 @@ void MainWindow::setupBottomDock() {
     docks_->add("terminal", "Terminal", *shell_, "kevc-terminal");
     docks_->add("dev-server", "Dev Server", buildServerPage(), "kevc-globe");
     docks_->add("env", "Environment", *envPanel_, "kevc-const-variable");
-    docks_->add("tests", "Tests", *testsPanel_, "kevc-bool-variable");
+    docks_->add("tests", "Tests", *testsPanel_, "kevc-web-tests");
     docks_->add("traces", "Traces", *tracesPanel_, "kevc-call-stack");
-    docks_->add("deps", "Dependencies", *depsPanel_, "kevc-workspace");
+    docks_->add("deps", "Dependencies", *depsPanel_, "kevc-web-packages");
     docks_->acceptFloatingDrops(*root_);
     docks_->signalClosedChanged().connect([this](const std::string& id, bool closed, bool byUser) {
         if (byUser) setPanelShownHere(id, !closed);
-        if (auto it = panelActions_.find(id); it != panelActions_.end())
-            it->second->set_state(Glib::Variant<bool>::create(!closed));
+        for (const auto* actions : {&panelActions_, &webPanelActions_})
+            if (auto it = actions->find(id); it != actions->end())
+                it->second->set_state(Glib::Variant<bool>::create(!closed));
+        for (const auto& follow : dockToggles_) follow(); // a dock that emptied or got its first panel
     });
     // Put panels back where they were last time, once the main window is up.
     Glib::signal_idle().connect_once([this] { docks_->restoreLayout(); });
@@ -1120,11 +1179,29 @@ void MainWindow::onProjectSynced(const ProjectSession::SyncResult& result) {
 }
 
 void MainWindow::updateTitle() {
-    if (session_)
-        set_title(session_->project().name + " — Kev-C++ (" +
-                  (session_->project().kind == ProjectKind::WebTs ? web_.label() : traitsOf(session_->project().kind).label) + ")");
-    else if (!folder_.empty()) set_title(folder_.filename().string() + " — Kev-C++");
+    // What's open, in the title bar and at the status bar's right end.
+    std::string kind;
+    if (session_ && session_->project().kind == ProjectKind::WebTs) kind = web_.label();
+    else if (session_) kind = traitsOf(session_->project().kind).label;
+    const std::string name = session_ ? session_->project().name : folder_.filename().string();
+    if (session_) set_title(name + " — Kev-C++ (" + kind + ")");
+    else if (!folder_.empty()) set_title(name + " — Kev-C++");
     else set_title("Kev-C++");
+    // The chip adds what a build would use: Debug or Release, or a web project's package manager.
+    std::string detail;
+    if (projectTools_.compiler) detail = currentConfig() == BuildConfig::Release ? "Release" : "Debug";
+    else if (projectTools_.packageJson) detail = web_.packageManagerName();
+    const std::string chip = statustext::projectChip(name, kind, detail);
+    projectChip_->set_text(chip);
+    projectChip_->set_tooltip_text(folder_.empty() ? Glib::ustring() : Glib::ustring(folder_.string()));
+    projectChip_->set_visible(!chip.empty());
+}
+
+void MainWindow::updateCursorLabel(EditorTab* tab) {
+    cursorLabel_->set_visible(tab != nullptr);
+    if (!tab) return;
+    const EditorTab::CursorPlace place = tab->cursorPlace();
+    cursorLabel_->set_text(statustext::cursor(place.line, place.column, place.selected));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1257,6 +1334,9 @@ EditorTab* MainWindow::openFile(const fs::path& file, int line, int column) {
     }
     setupIntelliSense(tab);
     addDocumentPage(*tab);
+    tab->signalCursorMoved().connect([this, tab] {
+        if (tab == currentEditor()) updateCursorLabel(tab);
+    });
     tab->signalMatchCountChanged().connect([this, tab](int count) {
         if (tab == currentEditor() && findBar_->get_search_mode())
             findCount_->set_text(count < 0 ? "" : std::to_string(count) + (count == 1 ? " match" : " matches"));
@@ -1664,6 +1744,7 @@ void MainWindow::removeEditor(DocumentPage* page) {
     editors_->remove_page(page->pageWidget());
     if (editors_->get_n_pages() == 0) showWelcome(); // so the recent projects are a click away again
     updateTabActions();
+    updateCursorLabel(currentEditor());
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1674,6 +1755,7 @@ void MainWindow::showWelcome() {
     welcomePage_ = WelcomePage::create(recent_);
     welcomePage_->signalOpen().connect([this](const fs::path& folder) { openPath(folder); });
     welcomePage_->signalStatus().connect([this](const Glib::ustring& text) { setStatus(text); });
+    welcomePage_->setKeys(welcomeKeys(projectTools_));
     editors_->append_page(*welcomePage_, "Welcome");
 }
 
@@ -1957,7 +2039,7 @@ void MainWindow::startBuild(BuildAction action, Task task, std::function<void(bo
 void MainWindow::runCommands(std::vector<Command> commands, const std::string& heading, Task task,
                              std::function<void(bool)> then, std::string doneLabel) {
     if (build_.running()) {
-        setStatus("Something is already running in the Compile Log; wait for it or stop it first");
+        setStatus("Something is already running in " + logName() + "; wait for it or stop it first");
         return;
     }
     const fs::path base = folder_.empty() ? (commands.empty() ? fs::path{} : commands.front().cwd) : folder_;
@@ -2015,20 +2097,23 @@ void MainWindow::onBuildFinished(bool success) {
     status << std::fixed << std::setprecision(1);
     if (!doneLabel_.empty()) {
         status << doneLabel_ << (success ? " finished" : " failed") << " (" << seconds << " s)";
-        compilerPanel_->setEmptyText(success ? doneLabel_ + " finished." : doneLabel_ + " failed. See the Compile Log.");
+        compilerPanel_->setEmptyText(success ? doneLabel_ + " finished."
+                                             : doneLabel_ + " failed. See " + logName() + ".");
         doneLabel_.clear();
     } else if (buildAction_ == BuildAction::Clean) {
         status << (success ? "Clean finished" : "Clean failed");
         compilerPanel_->setEmptyText(success ? "Cleaned." : "Clean failed. See the Compile Log.");
     } else if (session_ && session_->project().kind == ProjectKind::WebTs) {
-        status << (success ? "Check passed" : "Check failed: ") << (success ? "" : std::to_string(errors) + " errors")
+        status << (success ? "Check passed" : "Check failed: ") << (success ? "" : statustext::counted(errors, "error"))
                << " (" << seconds << " s)";
-        compilerPanel_->setEmptyText(success ? "No type errors." : "Type check failed. See the Compile Log for details.");
+        compilerPanel_->setEmptyText(success ? "No type errors." : "Type check failed. See Output for details.");
     } else if (success) {
-        status << "Build succeeded: " << errors << " errors, " << warnings << " warnings in " << seconds << " s";
+        status << "Build succeeded: " << statustext::counted(errors, "error") << ", "
+               << statustext::counted(warnings, "warning") << " in " << seconds << " s";
         compilerPanel_->setEmptyText("Build succeeded with no errors or warnings.");
     } else {
-        status << "Build failed: " << errors << " errors, " << warnings << " warnings";
+        status << "Build failed: " << statustext::counted(errors, "error") << ", "
+               << statustext::counted(warnings, "warning");
         compilerPanel_->setEmptyText("Build failed. See the Compile Log for details.");
     }
     setStatus(status.str());
@@ -2130,9 +2215,11 @@ void MainWindow::updateToolbar() {
     const bool serving = devServer_ && devServer_->running();
     const bool web = session_ && session_->project().kind == ProjectKind::WebTs;
     auto set = [&](Task t, bool running, bool enabled) {
-        TaskButton& b = *taskButtons_.at(t);
-        b.setRunning(running);
-        b.button().set_sensitive(running || enabled);
+        for (auto* buttons : {&taskButtons_, &webTaskButtons_})
+            if (auto it = buttons->find(t); it != buttons->end()) {
+                it->second->setRunning(running);
+                it->second->button().set_sensitive(running || enabled);
+            }
     };
     auto builtBy = [&](Task t) { return building && buildTask_ == t; };
     // Without a project there's nothing to build, run or debug: those buttons and menu items are
@@ -2156,7 +2243,6 @@ void MainWindow::updateToolbar() {
     const bool paused = state == DebugController::State::Stopped || jsStopped;
     continueTask_->setRunning(running);
     continueTask_->button().set_sensitive(running || paused);
-    devServerTask_->setRunning(serving);
 
     // The same for the menus (Execute, Debug, Project, Tools) and their keys.
     auto enable = [this](const char* name, bool on) {
@@ -2174,6 +2260,9 @@ void MainWindow::updateToolbar() {
     enable("close-folder", !session_ && !folder_.empty());
     for (const char* name : {"web-install", "web-tests", "dev-server", "dev-server-open"}) enable(name, web);
     enable("running-servers", web && web_.flavor == WebFlavor::SvelteKit); // the user's choice: SvelteKit only
+    enable("show-env", projectTools_.svelteKit);
+    enable("show-traces", projectTools_.svelteKit);
+    enable("show-deps", projectTools_.packageJson);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2531,7 +2620,7 @@ void MainWindow::runTests(TestRunner runner, const fs::path& file, const std::st
                     std::stringstream text;
                     text << in.rdbuf();
                     TestRun run;
-                    if (text.str().empty()) run.error = "The test runner wrote no report: see the Compile Log.";
+                    if (text.str().empty()) run.error = "The test runner wrote no report: see Output.";
                     else run = runner == TestRunner::Vitest ? parseVitestJson(text.str()) : parsePlaywrightJson(text.str(), root);
                     testsPanel_->setRun(run, root);
                     lastFailed_.clear();

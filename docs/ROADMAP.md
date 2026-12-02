@@ -165,7 +165,7 @@ These facts shape the STM32 track.
 **Status (2026-12-02):** M0, W1–W5 and G1–G3 are done. G4 (Kev-C++'s own windows in its designer)
 has steps 1–4 done (every window, dialog and panel is a design, the main window included); step 5,
 the designer gaps they showed, is next. S1 follows it. U1 (one project type at a time, fit and
-finish) has step 1 done; its steps 2–4 wait for four decisions listed there.
+finish) is done: all four steps, with the recommended option taken for each of its four decisions.
 
 **Also done along the way** (not milestones):
 - **Versions and updates:** a build's version is its commit's UTC date and time plus its hash. Every
@@ -458,39 +458,53 @@ The toolbar group appears on its own for STM32 projects and can be toggled from 
 - The Dev Server panel named the bundled server for Vite projects until the server first ran (its
   text was set before package.json was read). Fixed.
 
-**Step 2: web build group and icons** (needs decisions 2, 3 and 4)
-- A designed web build group in `MainWindow.ui` in place of the retitled C++ buttons: Run in Browser,
-  Check Types, Production Build, Run Tests.
-- Icons of their own for those four and for Install Dependencies and Packages, drawn in
-  `data/art/make_icons.py`: today they wear the Dev-C++ compile icons, the Workspace folders and the
-  Boolean-variable cube.
-- The Compiler and Compile Log tabs are named Problems and Output in web projects.
+**Step 2, done 2026-12-02: web build group and icons**
+- `webBuildGroup_` in `MainWindow.ui` takes the place of the retitled C++ buttons in a web project:
+  Run in Browser (starts the dev server and opens the page), Check Types, Production Build, Run
+  Tests. The separate Dev Server and Run Tests buttons of the web group are gone; Check & Run stays
+  in the Execute menu.
+- Six icons drawn in `data/art/make_icons.py`: `kevc-web-run`, `-check`, `-build`, `-tests`,
+  `-install`, `-packages`. The Debug button wears the green bug in web projects.
+- The Compiler and Compile Log tabs are named Problems and Output in web projects, in View → Panels
+  and in messages too (`MainWindow::logName`).
+- Nothing or a plain folder open: only the File and Edit groups and the Terminal. The Project menu
+  waits for a folder, Execute for something to build, Debug for a debugger.
 
-**Step 3: the bottom dock**
-- The split is a fixed 560 px for the editor (`vpaned_`), which leaves the dock 130 px in an 800 px
-  window. Give it 30% of the height, 200 px at least, and remember the height the user sets.
-- When the tabs don't fit, drop labels to icons from the right as the left dock does (`fitLeftTabs`),
-  with no scroll arrows. At 1280 px a SvelteKit project shows 6 of its 10 tabs.
-- Web projects open seven tabs: Environment, Traces and Dependencies start closed.
-- The ⋮ button only on the selected tab.
+**Step 3, done 2026-12-02: the bottom dock**
+- The dock takes 30% of the column's height, 200 px at least, until the user drags the divider; that
+  height is saved in `layout.json` (`bottomHeight`) and kept across window sizes.
+- When the tabs don't fit, names go from the right and the icons stay (`core/DockLayout`'s
+  `namedTabs`), with the name as the tooltip. No scroll arrows down to the window's minimum width.
+- Web projects open seven tabs. Environment and Traces open from the Tools menu, Dependencies from
+  Project → Outdated and Vulnerable Packages, and all three from View → Panels.
+- The ⋮ button shows on the selected tab only; a right-click on any tab opens the same menu. A panel
+  closed and reopened goes back to its place in the order.
 
-**Step 4: fit-and-finish list**
-- "1 errors" in the status bar; Ln/Col and a project chip ("C++ · CMake · Debug") there.
-- Ticks on View → Project Panel, Bottom Panel, Right Panel.
-- New Project and Open Folder buttons on the Welcome tab.
-- "C and C++" and "Web" headings in the New Project dialog; library icons drawn like the logos.
-- Boilerplate menu: the project's languages first, the rest under Other Languages.
-- The Compiler panel's hint still says "See the Compile Log" in web projects (goes with step 2's
-  names).
+**Step 4, done 2026-12-02: fit-and-finish list**
+- "1 error", not "1 errors" (`core/StatusText`). The status bar's right end has Ln/Col (with the
+  number of characters selected) and what's open: "cppapp · C++ · CMake · Debug", "kitapp ·
+  SvelteKit · npm" (the configuration, or a web project's package manager).
+- View → Project Panel, Bottom Panel and Right Panel are ticked while their dock shows; an empty
+  dock's item is greyed.
+- New Project… and Open Project or Folder… buttons on the Welcome tab. Its key list is two aligned
+  columns and names the open project's keys (F9 is "check types" in a web project; no build or debug
+  keys with nothing open).
+- "C and C++" and "Web" headings in the New Project dialog, whose list scrolls on a 768 px screen
+  instead of pushing Create off it. The library icons are the C++ logo with one or two gears.
+- Boilerplate menu: a top-level folder says which projects it's for (`projects:` in `_folder.txt`);
+  the others move under Other Languages (`boilerplate::forProject`).
 
-**Decisions waiting for the user**
-1. Nothing or a plain folder open: show only File and Edit (and hide Execute and Debug) or keep the
-   Dev-C++ look with build and debug buttons greyed. Today: greyed (`kNoProjectLooksNative` in
-   `ProjectKinds.cpp` is the switch).
-2. Web toolbar: four build buttons with Check & Run left to the Execute menu and the separate Dev
-   Server button folded into Run, or all six as now.
-3. The Debug button in web projects: the green bug, or the Dev-C++ purple tick everywhere.
-4. Web icons: drawn in `make_icons.py` from the drafts, or a new row the user adds to the sprite sheet.
+**The four decisions** (the user said "let's do the work" without choosing, so the recommended
+option was taken for each; any of them can be turned round)
+1. Nothing or a plain folder open: only File and Edit show. Not the Dev-C++ look with greyed build
+   and debug buttons.
+2. Web toolbar: four build buttons. Check & Run is in the Execute menu, and the Dev Server button is
+   part of Run in Browser.
+3. The Debug button in web projects is the green bug.
+4. The web icons are drawn in `make_icons.py`, not added to the sprite sheet.
+
+**Seen during the check, not fixed:** Dock on Right logs two GTK warnings for a moment's zero-width
+tab (`gtk_widget_measure: assertion 'for_size >= -1'`); the committed build before U1 does the same.
 
 ### C/C++ pro
 

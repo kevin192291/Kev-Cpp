@@ -157,6 +157,96 @@ TEST(Boilerplate, FolderFileHasTheSameLines) {
     EXPECT_EQ(h.section, "languages");
 }
 
+namespace {
+
+// The top of a menu like the built-in one: label, section and the kinds of project it's for.
+Entry topFolder(const char* label, const char* section, std::vector<std::string> projects) {
+    Entry folder;
+    folder.name = folder.label = label;
+    folder.folder = true;
+    folder.section = section;
+    folder.projects = std::move(projects);
+    Entry snippet;
+    snippet.name = snippet.label = "Snippet";
+    snippet.key = std::string(label) + "/Snippet.txt";
+    folder.children.push_back(snippet);
+    return folder;
+}
+
+Entry builtInLikeTree() {
+    Entry root;
+    root.folder = true;
+    root.children = {topFolder("C/C++", "languages", {"cpp", "c"}),  topFolder("Svelte", "languages", {"svelte"}),
+                     topFolder("TypeScript", "languages", {"web"}), topFolder("CSS", "languages", {"web"}),
+                     topFolder("Config Files", "other", {}),         topFolder("Python", "other", {"python"})};
+    return root;
+}
+
+// The menu's top level in one line; an Other Languages folder shows what it holds.
+std::string topOf(const Entry& root) {
+    std::string out;
+    for (const auto& c : root.children) {
+        out += (out.empty() ? "" : " | ") + c.label;
+        if (c.label != "Other Languages") continue;
+        out += "(";
+        for (const auto& o : c.children) out += (&o == &c.children.front() ? "" : ", ") + o.label;
+        out += ")";
+    }
+    return out;
+}
+
+} // namespace
+
+TEST(Boilerplate, AProjectSeesItsOwnLanguagesFirst) {
+    const Entry tree = builtInLikeTree();
+    EXPECT_EQ(topOf(forProject(tree, {"cpp"})),
+              "C/C++ | Other Languages(Svelte, TypeScript, CSS, Python) | Config Files");
+    EXPECT_EQ(topOf(forProject(tree, {"c"})), topOf(forProject(tree, {"cpp"})));
+    EXPECT_EQ(topOf(forProject(tree, {"web"})),
+              "TypeScript | CSS | Other Languages(C/C++, Svelte, Python) | Config Files");
+    EXPECT_EQ(topOf(forProject(tree, {"web", "svelte"})),
+              "Svelte | TypeScript | CSS | Other Languages(C/C++, Python) | Config Files");
+}
+
+TEST(Boilerplate, WithNothingOpenTheMenuIsAsScanned) {
+    const Entry tree = builtInLikeTree();
+    EXPECT_EQ(signature(forProject(tree, {})), signature(tree));
+}
+
+TEST(Boilerplate, OtherLanguagesKeepsTheSnippetsKeys) {
+    // Choosing a snippet there inserts the same file: its key is its path on disk, not in the menu.
+    const Entry arranged = forProject(builtInLikeTree(), {"cpp"});
+    EXPECT_EQ(labelPath(arranged, "TypeScript/Snippet.txt"),
+              (std::vector<std::string>{"Other Languages", "TypeScript", "Snippet"}));
+    EXPECT_EQ(arranged.children[1].section, "languages"); // no separator between it and the project's own
+    // Nor inside it, between a language from the top level's first section and one from its second.
+    for (const auto& moved : arranged.children[1].children) EXPECT_EQ(moved.section, "languages") << moved.label;
+}
+
+TEST(Boilerplate, AFolderWithoutKindsNeverMoves) {
+    Entry root;
+    root.folder = true;
+    root.children = {topFolder("My Snippets", "", {}), topFolder("TypeScript", "languages", {"web"})};
+    EXPECT_EQ(topOf(forProject(root, {"cpp"})), "My Snippets | Other Languages(TypeScript)");
+}
+
+TEST(Boilerplate, FolderHeaderNamesItsProjects) {
+    EXPECT_EQ(parseFolderFile("label: C/C++\nprojects: cpp C\n").projects, (std::vector<std::string>{"cpp", "c"}));
+    EXPECT_EQ(parseFolderFile("projects: web, svelte").projects, (std::vector<std::string>{"web", "svelte"}));
+    EXPECT_TRUE(parseFolderFile("label: Notes").projects.empty());
+}
+
+TEST(Boilerplate, BuiltInLanguageFoldersNameTheirProjects) {
+    // Every folder in the built-in menu's languages section says whose it is, or it would sit above
+    // a C++ project's own snippets in every web project and the other way round.
+    const Entry tree = scan({fs::path(KEVC_SOURCE_DIR) / "data/boilerplate"});
+    for (const auto& c : tree.children)
+        if (c.section == "languages") EXPECT_FALSE(c.projects.empty()) << c.label;
+    EXPECT_EQ(topOf(forProject(tree, {"cpp"})),
+              "C/C++ | Other Languages(Svelte/SvelteKit, TypeScript, CSS, HTML, Python) | "
+              "Config Files | Markdown | Shell");
+}
+
 TEST(Boilerplate, ScanMergesRootsSortsAndSkipsHiddenNames) {
     TempDir builtIn, mine;
     builtIn.write("C and C++/_folder.txt", "label: C/C++\norder: 10\n");

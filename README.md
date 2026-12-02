@@ -105,8 +105,9 @@ replaces the program, its bundled tools and the menu entry, and installs any mis
   after its name (a green plus if it's new, a red ! for a merge conflict), and so does each folder
   holding one. They update when you save, and when you commit or stage in any terminal. Kev-C++ only
   shows this; you commit and push with git yourself.
-- **Welcome tab**: the projects and folders you opened lately, to the left of the main shortcuts.
-  Click one to open it, and click its pin to keep it in the Pinned list at the top. The tab comes
+- **Welcome tab**: New Project and Open Project or Folder buttons above the projects and folders you
+  opened lately, with the main keys beside them (the open project's own: F9 reads "check types" in a
+  web project). Click a folder to open it, and click its pin to keep it in the Pinned list at the top. The tab comes
   back when you close the last file, and with File → Close Project (Close Folder for a plain folder),
   which asks about unsaved files and stops the project's build, program, debugger and dev server.
 - **Projects**: File → New Project creates C++ (console, static or shared library), C console or
@@ -163,7 +164,8 @@ replaces the program, its bundled tools and the menu entry, and installs any mis
 - **Boilerplate menu**: a few hundred starters and patterns in nested submenus, such as C/C++ → SFML →
   Window, C/C++ → GTK4 → gtkmm (C++) → Window, Svelte/SvelteKit → SvelteKit Routes, TypeScript, CSS,
   HTML, CMake, Makefiles, config files, Python and shell; the editor's right-click menu has the same
-  under Insert Boilerplate. Choosing one puts it at the cursor, indented to fit, with the `#include`s it
+  under Insert Boilerplate. With a project open its own languages come first (C/C++ in a C++ project,
+  Svelte, TypeScript, CSS and HTML in a SvelteKit one) and the rest are under Other Languages. Choosing one puts it at the cursor, indented to fit, with the `#include`s it
   needs added to the file, as one undo step. Some ask for a name first (a class name, say). "Wrap" items
   put the selected code inside them. Whole files (a program, a component) ask whether to replace the
   open file's text. A snippet that doesn't belong in the open file (CSS in `main.cpp`) goes into a new
@@ -184,12 +186,19 @@ replaces the program, its bundled tools and the menu entry, and installs any mis
 - **Dev-C++-style toolbar**: the classic Dev-C++ toolbar icons (New, Open, Save, Close, Undo, Find,
   Replace, Go to Line, Compile, Run, Rebuild, Debug, Toggle Breakpoint, Project Options) and pixel icons
   in the same style for the rest (see [docs/ICONS.md](docs/ICONS.md)). Each
-  button that starts something (Compile, Run, Compile & Run, Rebuild All, Clean, Debug, the dev server)
-  turns into a Stop button while it runs; Continue turns into Pause while the debugged program runs.
+  button that starts something (Compile, Run, Compile & Run, Rebuild All, Clean, Debug, and a web
+  project's Run in Browser, Check Types and Production Build) turns into a Stop button while it
+  runs; Continue turns into Pause while the debugged program runs.
+- **Status bar**: the last thing that happened on the left; on the right the cursor's line and column
+  (and how many characters are selected) and what's open, e.g. `cppapp · C++ · CMake · Debug` or
+  `shop · SvelteKit · pnpm`.
 - **Movable panels**: every bottom panel can be docked at the bottom, docked on the right, or opened in
-  its own window. Drag its tab, or use the ⋮ menu on the tab. Closing a panel window docks its panels
-  back at the bottom. The layout is remembered (`~/.config/kev-cpp/layout.json`); View → Reset Panel
-  Layout puts everything back.
+  its own window. Drag its tab, or use the ⋮ menu on the selected tab (a right-click on any tab opens
+  the same menu). Closing a panel window docks its panels back at the bottom. The bottom dock takes
+  30% of the window's height until you drag its top edge; that height is kept. When a dock is too
+  narrow for its tabs' names, names go from the right and the icons stay (hover one for its name).
+  The layout is remembered (`~/.config/kev-cpp/layout.json`); View → Reset Panel Layout puts
+  everything back. View → Project Panel, Bottom Panel and Right Panel are ticked while they show.
 - **Debugger** (gdb): click a line number to set a breakpoint; stepping, call stack, locals, watches and a gdb
   console. Hover a variable while paused to see its value; pointers are followed automatically
   (`p = 0x7ffe… → {x = 3, y = 4}`). Breakpoints and watches are remembered for each project
@@ -211,7 +220,7 @@ replaces the program, its bundled tools and the menu entry, and installs any mis
 - **Find and replace**: Ctrl+F finds in the current file; Ctrl+R (or the ⇄ button on the find bar)
   adds a Replace row (Replace, Replace All; one Ctrl+Z undoes it). The Search tab's Replace All
   replaces every match in the list across files, after asking; files open with unsaved changes
-  change in their editor. With no project open, building, running and debugging are greyed out.
+  change in their editor.
 - **TypeScript dev server**: serves the project on http://127.0.0.1:5465/ (this computer only),
   converts `.ts` to JavaScript on request, and reloads the browser on save. Compile (F9) type-checks
   with `tsc --noEmit`.
@@ -220,11 +229,16 @@ replaces the program, its bundled tools and the menu entry, and installs any mis
   project (C++, C, web…). What a project can't use isn't shown at all: a C or C++ project has no web
   toolbar, web panels (Dev Server, Environment, Tests, Traces, Dependencies), npm menu items or dev
   server commands; a web project has no Debug/Release choice, Clean, Project Options, Packages or GDB
-  Console, and its build buttons and Execute menu say what they do there (Check Types, Run the dev
-  server, Production Build). A TypeScript project without Vite has no debugger, so no debug buttons,
-  Debug menu, Debug panel or Watches tab; the npm buttons, menu items and the Tests and Dependencies
-  panels appear once the project has a `package.json`. Environment and Traces only show for SvelteKit
-  apps, Routes too. With nothing open, the compile and debug buttons are greyed out, as in Dev-C++.
+  Console. In place of the compiler's buttons it has four of its own, with their own icons: Run in
+  Browser (starts the dev server and opens the page), Check Types, Production Build and Run Tests;
+  its Compiler and Compile Log tabs are called Problems and Output. A TypeScript project without
+  Vite has no debugger, so no debug buttons, Debug menu, Debug panel or Watches tab; the npm buttons,
+  menu items and the Tests and Dependencies panels appear once the project has a `package.json`.
+  Environment and Traces only show for SvelteKit apps, Routes too. A web project starts with seven
+  bottom tabs: Environment and Traces open from the Tools menu, Dependencies from Project → Outdated
+  and Vulnerable Packages (or all three from View → Panels). With nothing or a plain folder open,
+  only the file and edit buttons and the Terminal show; the Project, Execute and Debug menus arrive
+  with a project that uses them.
 - **Toolchain Info** (Tools menu): the programs Kev-C++ uses, where each one is and its version. With
   a project open, the tools that project uses come first: a web project's list starts with node, its
   package manager, Vite, the type checker, the language servers and the debugger, and says which

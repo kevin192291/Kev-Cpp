@@ -188,6 +188,39 @@ def draw_globe():
     return img
 
 
+def outlined(d, points, fill):
+    """A filled shape with the sheet's dark outline around it."""
+    d.line(points + [points[0]], fill=OUTLINE, width=13, joint="curve")
+    d.polygon(points, fill=fill)
+
+
+def draw_check():
+    """A green tick: the web icons that check something (types, tests) carry it as a badge."""
+    img, d = canvas()
+    outlined(d, [(13, 69), (32, 51), (53, 72), (96, 24), (115, 43), (53, 109)], (52, 190, 60, 255))
+    d.line([(35, 61), (53, 80), (96, 35)], fill=(150, 235, 150, 255), width=5)  # highlight
+    return img
+
+
+def draw_down_arrow():
+    """A blue arrow pointing down: Install Dependencies brings packages in."""
+    img, d = canvas()
+    outlined(d, [(45, 13), (83, 13), (83, 59), (109, 59), (64, 115), (19, 59), (45, 59)], (47, 125, 225, 255))
+    d.line([(53, 21), (53, 64)], fill=(150, 200, 255, 255), width=5)
+    return img
+
+
+def draw_crate():
+    """A taped cardboard box: a project's npm packages."""
+    img, d = canvas()
+    d.rectangle((16, 45, 109, 115), fill=(214, 160, 62, 255), outline=OUTLINE, width=6)   # body
+    d.rectangle((22, 51, 103, 58), fill=(236, 190, 96, 255))                              # its lit top edge
+    d.rectangle((80, 61, 103, 109), fill=(184, 128, 44, 255))                             # its shaded side
+    d.rectangle((8, 21, 117, 48), fill=(240, 198, 106, 255), outline=OUTLINE, width=6)    # lid
+    d.rectangle((53, 21, 72, 75), fill=(250, 236, 190, 255), outline=OUTLINE, width=6)    # tape
+    return img
+
+
 def draw_terminal():
     img, d = canvas()
     d.rounded_rectangle((6, 14, 122, 114), radius=6, fill=(196, 196, 204, 255), outline=OUTLINE, width=7)
@@ -375,11 +408,23 @@ def build(sheet):
     icons["js-file"] = square(relabel(cpp, "JS", (236, 196, 20, 255), OUTLINE))
     icons["svelte-file"] = square(relabel(cpp, "SV", (255, 62, 0, 255), (110, 22, 0, 255)))
 
+    # A web project's own toolbar icons, so it doesn't wear the compiler's: the globe is the dev
+    # server, the tick is a check that passed, the box is npm's packages.
+    icons["web-run"] = with_badge(draw_globe(), play, 0.6)                      # Run in Browser
+    icons["web-check"] = with_badge(icons["ts-file"], draw_check(), 0.62)       # Check Types
+    icons["web-build"] = with_badge(get("compile"), draw_globe(), 0.55)         # Production Build
+    icons["web-tests"] = with_badge(get("paste"), draw_check(), 0.62)           # Run Tests
+    icons["web-install"] = with_badge(draw_crate(), draw_down_arrow(), 0.6)     # Install Dependencies
+    icons["web-packages"] = with_badge(draw_crate(), get("settings"), 0.58)     # Packages
+
     gear = get("settings")
-    icons["shared-library"] = library(get("document"), gear, [(0.42, 0.40, 0.40), (0.56, 0.62, 0.68)])
-    icons["static-library"] = library(get("copy"), gear, [(0.56, 0.68, 0.70)])
     for name, file in LOGOS.items():
         icons[name] = logo(HERE / "logos" / file)
+    # The New Project dialog's library templates: the C++ logo their neighbours in the list wear,
+    # with one gear for a static library and two meshing ones for a shared library.
+    # (Low enough to leave the logo's ++ showing.)
+    icons["static-library"] = library(icons["cpp-logo"], gear, [(0.46, 0.75, 0.77)])
+    icons["shared-library"] = library(icons["cpp-logo"], gear, [(0.38, 0.44, 0.81), (0.44, 0.77, 0.78)])
     icons.update(classic_icons(Image.open(CLASSIC_SHEET).convert("RGBA")))
     return icons
 

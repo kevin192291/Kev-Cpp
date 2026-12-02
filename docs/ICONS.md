@@ -143,14 +143,20 @@ Watch and the web group) keep the icons from `icon-sprite-sheet.png`, as do the 
 | `warning` | Compiler warnings | Drawn: yellow triangle with ! |
 | `globe` | Dev server | Drawn |
 | `servers` | Running Servers (web toolbar, SvelteKit) | The globe with the Stop square as a badge |
+| `web-run` | Run in Browser (web projects' toolbar) | The globe with the Run arrow as a badge |
+| `web-check` | Check Types | The TS page with a drawn green tick |
+| `web-build` | Production Build | The compile hammer with the globe as a badge |
+| `web-tests` | Run Tests | The clipboard with the green tick |
+| `web-install` | Install Dependencies | Drawn: a taped box with a blue down arrow |
+| `web-packages` | Packages (npm) | The drawn box with the settings gear |
 | `terminal` | Terminal and GDB Console tabs | Drawn |
 | `exec-arrow` | Current line while debugging | Drawn: green arrow |
 | `pinned`, `unpinned` | Welcome tab: pinned and not pinned projects | Drawn: red pushpin, and the same in light grey |
 | `git-modified`, `git-added`, `git-conflict` | Project tab: uncommitted changes, new files, merge conflicts | Drawn: amber dot, green plus, red ! (half-size badges) |
 | `ts-file`, `js-file` | TypeScript and JavaScript files | The C++ page relabelled |
 | `svelte-file` | Svelte components (`.svelte`), the Routes tab | The C++ page relabelled "SV" in Svelte orange |
-| `shared-library` | New Project: C++ Shared Library | Generic document with two Settings gears, like the Windows DLL icon |
-| `static-library` | New Project: C++ Static Library | Copy (two pages) with a Settings gear |
+| `shared-library` | New Project: C++ Shared Library | The C++ logo with two Settings gears (gears as on the Windows DLL icon) |
+| `static-library` | New Project: C++ Static Library | The C++ logo with one Settings gear |
 
 Notes use `about`.
 

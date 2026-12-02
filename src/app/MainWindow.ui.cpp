@@ -234,6 +234,51 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
                     </child>
                   </object>
                 </child>
+                <child>
+                  <object class="GtkSeparator" id="webBuildSeparator_">
+                    <property name="orientation">vertical</property>
+                    <property name="margin-start">4</property>
+                    <property name="margin-end">4</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkBox" id="webBuildGroup_">
+                    <property name="spacing">1</property>
+                    <child>
+                      <object class="GtkButton" id="webRunButton_">
+                        <property name="icon-name">kevc-web-run</property>
+                        <property name="tooltip-text">Run in Browser: start the dev server and open the page (F10)</property>
+                        <property name="has-frame">false</property>
+                        <property name="focus-on-click">false</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkButton" id="webCheckButton_">
+                        <property name="icon-name">kevc-web-check</property>
+                        <property name="tooltip-text">Check Types (F9)</property>
+                        <property name="has-frame">false</property>
+                        <property name="focus-on-click">false</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkButton" id="webBuildButton_">
+                        <property name="icon-name">kevc-web-build</property>
+                        <property name="tooltip-text">Production Build (Ctrl+F12)</property>
+                        <property name="has-frame">false</property>
+                        <property name="focus-on-click">false</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkButton" id="webTestsButton_">
+                        <property name="action-name">win.web-tests</property>
+                        <property name="icon-name">kevc-web-tests</property>
+                        <property name="tooltip-text">Run Tests (Vitest or Playwright)</property>
+                        <property name="has-frame">false</property>
+                        <property name="focus-on-click">false</property>
+                      </object>
+                    </child>
+                  </object>
+                </child>
               </object>
             </child>
             <child>
@@ -353,7 +398,7 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
                     <child>
                       <object class="GtkButton" id="installButton_">
                         <property name="action-name">win.web-install</property>
-                        <property name="icon-name">kevc-workspace</property>
+                        <property name="icon-name">kevc-web-install</property>
                         <property name="tooltip-text">Install Dependencies (npm install)</property>
                         <property name="has-frame">false</property>
                         <property name="focus-on-click">false</property>
@@ -362,17 +407,8 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
                     <child>
                       <object class="GtkButton" id="npmPackagesButton_">
                         <property name="action-name">win.packages</property>
-                        <property name="icon-name">kevc-settings</property>
+                        <property name="icon-name">kevc-web-packages</property>
                         <property name="tooltip-text">Packages: versions, locking and where they come from</property>
-                        <property name="has-frame">false</property>
-                        <property name="focus-on-click">false</property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkButton" id="testsButton_">
-                        <property name="action-name">win.web-tests</property>
-                        <property name="icon-name">kevc-bool-variable</property>
-                        <property name="tooltip-text">Run Tests (Vitest or Playwright)</property>
                         <property name="has-frame">false</property>
                         <property name="focus-on-click">false</property>
                       </object>
@@ -383,14 +419,6 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
                         <property name="tooltip-text">Run a package.json script</property>
                         <property name="has-frame">false</property>
                         <property name="menu-model">scriptsMenu_</property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkButton" id="devServerButton_">
-                        <property name="icon-name">kevc-globe</property>
-                        <property name="tooltip-text">Start the dev server (Vite, or the bundled one)</property>
-                        <property name="has-frame">false</property>
-                        <property name="focus-on-click">false</property>
                       </object>
                     </child>
                     <child>
@@ -560,6 +588,11 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
                       <object class="GtkBox" id="editorArea_">
                         <property name="orientation">vertical</property>
                         <child>
+                          <object class="GtkDrawingArea" id="columnWidth_">
+                            <property name="can-target">false</property>
+                          </object>
+                        </child>
+                        <child>
                           <object class="GtkSearchBar" id="findBar_">
                             <property name="show-close-button">true</property>
                             <child>
@@ -665,14 +698,38 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
           </object>
         </child>
         <child>
-          <object class="GtkLabel" id="status_">
-            <property name="label">Ready</property>
-            <property name="xalign">0</property>
-            <property name="ellipsize">end</property>
+          <object class="GtkBox" id="statusBar_">
+            <property name="spacing">16</property>
             <property name="margin-start">8</property>
             <property name="margin-end">8</property>
             <property name="margin-top">2</property>
             <property name="margin-bottom">2</property>
+            <child>
+              <object class="GtkLabel" id="status_">
+                <property name="label">Ready</property>
+                <property name="xalign">0</property>
+                <property name="ellipsize">end</property>
+                <property name="hexpand">true</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel" id="cursorLabel_">
+                <property name="label">Ln 1, Col 1</property>
+                <property name="tooltip-text">The cursor's line and column</property>
+                <style>
+                  <class name="dim-label"/>
+                </style>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel" id="projectChip_">
+                <property name="label">project · C++ · CMake</property>
+                <property name="ellipsize">middle</property>
+                <style>
+                  <class name="kevc-project-chip"/>
+                </style>
+              </object>
+            </child>
           </object>
         </child>
       </object>
@@ -917,6 +974,16 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
               <attribute name="hidden-when">action-disabled</attribute>
             </item>
             <item>
+              <attribute name="label" translatable="yes">_Problems</attribute>
+              <attribute name="action">win.panel-problems</attribute>
+              <attribute name="hidden-when">action-disabled</attribute>
+            </item>
+            <item>
+              <attribute name="label" translatable="yes">_Output</attribute>
+              <attribute name="action">win.panel-output</attribute>
+              <attribute name="hidden-when">action-disabled</attribute>
+            </item>
+            <item>
               <attribute name="label" translatable="yes">_Run</attribute>
               <attribute name="action">win.panel-run</attribute>
               <attribute name="hidden-when">action-disabled</attribute>
@@ -992,6 +1059,10 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
         <submenu id="scriptsMenu_">
           <attribute name="label" translatable="yes">_Scripts</attribute>
         </submenu>
+        <item>
+          <attribute name="label" translatable="yes">_Outdated and Vulnerable Packages</attribute>
+          <attribute name="action">win.show-deps</attribute>
+        </item>
       </section>
       <section id="projectNativeSection_">
         <item>
@@ -1142,6 +1213,16 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
         <item>
           <attribute name="label" translatable="yes">Running _Servers…</attribute>
           <attribute name="action">win.running-servers</attribute>
+          <attribute name="hidden-when">action-disabled</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">_Environment Variables</attribute>
+          <attribute name="action">win.show-env</attribute>
+          <attribute name="hidden-when">action-disabled</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">Request _Traces</attribute>
+          <attribute name="action">win.show-traces</attribute>
           <attribute name="hidden-when">action-disabled</attribute>
         </item>
       </section>
@@ -1363,6 +1444,12 @@ MainWindowUi::MainWindowUi(BaseObjectType* object, const Glib::RefPtr<Gtk::Build
     rebuildButton_ = builder->get_widget<Gtk::Button>("rebuildButton_");
     cleanButton_ = builder->get_widget<Gtk::Button>("cleanButton_");
     configDrop_ = builder->get_widget<Gtk::DropDown>("configDrop_");
+    webBuildSeparator_ = builder->get_widget<Gtk::Separator>("webBuildSeparator_");
+    webBuildGroup_ = builder->get_widget<Gtk::Box>("webBuildGroup_");
+    webRunButton_ = builder->get_widget<Gtk::Button>("webRunButton_");
+    webCheckButton_ = builder->get_widget<Gtk::Button>("webCheckButton_");
+    webBuildButton_ = builder->get_widget<Gtk::Button>("webBuildButton_");
+    webTestsButton_ = builder->get_widget<Gtk::Button>("webTestsButton_");
     debugSeparator_ = builder->get_widget<Gtk::Separator>("debugSeparator_");
     debugGroup_ = builder->get_widget<Gtk::Box>("debugGroup_");
     debugButton_ = builder->get_widget<Gtk::Button>("debugButton_");
@@ -1373,9 +1460,7 @@ MainWindowUi::MainWindowUi(BaseObjectType* object, const Glib::RefPtr<Gtk::Build
     webGroup_ = builder->get_widget<Gtk::Box>("webGroup_");
     installButton_ = builder->get_widget<Gtk::Button>("installButton_");
     npmPackagesButton_ = builder->get_widget<Gtk::Button>("npmPackagesButton_");
-    testsButton_ = builder->get_widget<Gtk::Button>("testsButton_");
     scriptsButton_ = builder->get_widget<Gtk::MenuButton>("scriptsButton_");
-    devServerButton_ = builder->get_widget<Gtk::Button>("devServerButton_");
     serversButton_ = builder->get_widget<Gtk::Button>("serversButton_");
     hpaned_ = builder->get_widget<Gtk::Paned>("hpaned_");
     leftDock_ = builder->get_widget<Gtk::Notebook>("leftDock_");
@@ -1387,6 +1472,7 @@ MainWindowUi::MainWindowUi(BaseObjectType* object, const Glib::RefPtr<Gtk::Build
     rightPaned_ = builder->get_widget<Gtk::Paned>("rightPaned_");
     vpaned_ = builder->get_widget<Gtk::Paned>("vpaned_");
     editorArea_ = builder->get_widget<Gtk::Box>("editorArea_");
+    columnWidth_ = builder->get_widget<Gtk::DrawingArea>("columnWidth_");
     findBar_ = builder->get_widget<Gtk::SearchBar>("findBar_");
     findEntry_ = builder->get_widget<Gtk::SearchEntry>("findEntry_");
     findPrevious_ = builder->get_widget<Gtk::Button>("findPrevious_");
@@ -1402,7 +1488,10 @@ MainWindowUi::MainWindowUi(BaseObjectType* object, const Glib::RefPtr<Gtk::Build
     editors_ = builder->get_widget<Gtk::Notebook>("editors_");
     bottomDock_ = builder->get_widget<Gtk::Notebook>("bottomDock_");
     rightDock_ = builder->get_widget<Gtk::Notebook>("rightDock_");
+    statusBar_ = builder->get_widget<Gtk::Box>("statusBar_");
     status_ = builder->get_widget<Gtk::Label>("status_");
+    cursorLabel_ = builder->get_widget<Gtk::Label>("cursorLabel_");
+    projectChip_ = builder->get_widget<Gtk::Label>("projectChip_");
     menubar_ = builder->get_object<Gio::Menu>("menubar_");
     boilerplateMenu_ = builder->get_object<Gio::Menu>("boilerplateMenu_");
     boilerplateToolsSection_ = builder->get_object<Gio::Menu>("boilerplateToolsSection_");

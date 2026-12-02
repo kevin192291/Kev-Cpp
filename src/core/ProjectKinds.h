@@ -49,13 +49,22 @@ struct ProjectTools {
     bool operator==(const ProjectTools&) const = default;
 };
 
-// `profile` is profileFor()'s; `web` only matters for the "web" profile. With nothing or a plain
-// folder open the window keeps Dev-C++'s look, its compiler and debugger buttons greyed out, and
-// shows nothing of the web's: no dev server, no npm.
+// `profile` is profileFor()'s; `web` only matters for the "web" profile. Nothing or a plain folder
+// open uses none of them: the window shows its file and edit commands and the Terminal until a
+// project opens.
 ProjectTools projectTools(const std::string& profile, const WebProject& web);
 
 bool toolbarGroupApplies(const std::string& group, const ProjectTools& tools);
 bool panelApplies(const std::string& panel, const ProjectTools& tools);
+
+// The Welcome tab's list of keys: the ones that work whatever is open, then the open project's own.
+// F9 reads "check types" in a web project and "compile" in a C or C++ one, and with nothing to
+// build or debug those lines are left out.
+struct KeyHint {
+    std::string keys, does;
+    bool operator==(const KeyHint&) const = default;
+};
+std::vector<KeyHint> welcomeKeys(const ProjectTools& tools);
 
 // Tools → Toolchain Info lists the open project's tools first, the rest under "Not used by this
 // project". Whether projects of `profile` use one of Toolchain's programs ("g++", "node", …); with

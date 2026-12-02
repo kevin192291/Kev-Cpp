@@ -37,6 +37,12 @@ protected:
     Gtk::Button* rebuildButton_ = nullptr;
     Gtk::Button* cleanButton_ = nullptr;
     Gtk::DropDown* configDrop_ = nullptr;
+    Gtk::Separator* webBuildSeparator_ = nullptr;
+    Gtk::Box* webBuildGroup_ = nullptr;
+    Gtk::Button* webRunButton_ = nullptr;
+    Gtk::Button* webCheckButton_ = nullptr;
+    Gtk::Button* webBuildButton_ = nullptr;
+    Gtk::Button* webTestsButton_ = nullptr;
     Gtk::Separator* debugSeparator_ = nullptr;
     Gtk::Box* debugGroup_ = nullptr;
     Gtk::Button* debugButton_ = nullptr;
@@ -47,9 +53,7 @@ protected:
     Gtk::Box* webGroup_ = nullptr;
     Gtk::Button* installButton_ = nullptr;
     Gtk::Button* npmPackagesButton_ = nullptr;
-    Gtk::Button* testsButton_ = nullptr;
     Gtk::MenuButton* scriptsButton_ = nullptr;
-    Gtk::Button* devServerButton_ = nullptr;
     Gtk::Button* serversButton_ = nullptr;
     Gtk::Paned* hpaned_ = nullptr;
     Gtk::Notebook* leftDock_ = nullptr;
@@ -61,6 +65,7 @@ protected:
     Gtk::Paned* rightPaned_ = nullptr;
     Gtk::Paned* vpaned_ = nullptr;
     Gtk::Box* editorArea_ = nullptr;
+    Gtk::DrawingArea* columnWidth_ = nullptr;
     Gtk::SearchBar* findBar_ = nullptr;
     Gtk::SearchEntry* findEntry_ = nullptr;
     Gtk::Button* findPrevious_ = nullptr;
@@ -76,7 +81,10 @@ protected:
     Gtk::Notebook* editors_ = nullptr;
     Gtk::Notebook* bottomDock_ = nullptr;
     Gtk::Notebook* rightDock_ = nullptr;
+    Gtk::Box* statusBar_ = nullptr;
     Gtk::Label* status_ = nullptr;
+    Gtk::Label* cursorLabel_ = nullptr;
+    Gtk::Label* projectChip_ = nullptr;
     Glib::RefPtr<Gio::Menu> menubar_;
     Glib::RefPtr<Gio::Menu> boilerplateMenu_;
     Glib::RefPtr<Gio::Menu> boilerplateToolsSection_;

@@ -10,17 +10,28 @@ namespace kevc {
 
 // Tool panels (Compiler, Run, Terminal, ...) that live in the bottom dock, the right dock, or a
 // window of their own. Tabs can be dragged between docks or out of the window, or moved with the
-// menu on each tab. The arrangement is saved in ~/.config/kev-cpp/layout.json.
+// menu on the selected tab (a right-click on any tab opens it too). The arrangement and the bottom
+// dock's height are saved in ~/.config/kev-cpp/layout.json.
 class DockManager : public sigc::trackable {
 public:
     enum class Area { Bottom, Right, Floating };
 
     // `rightPaned` holds the editor area (start) and `right` (end); it's used to size the right dock.
-    DockManager(Gtk::ApplicationWindow& main, Gtk::Notebook& bottom, Gtk::Notebook& right, Gtk::Paned& rightPaned);
+    // `bottomPaned` holds the editors (start) and `bottom` (end): the bottom dock's height.
+    DockManager(Gtk::ApplicationWindow& main, Gtk::Notebook& bottom, Gtk::Notebook& right, Gtk::Paned& rightPaned,
+                Gtk::Paned& bottomPaned);
     ~DockManager();
+
+    // The docks may have a new width (the window, a pane beside them): their tabs show the names
+    // that fit and icons for the rest (core/DockLayout), so the rows never scroll while icons fit.
+    // `bottomWidth` is the bottom dock's new width when the caller knows it (the column it's in is
+    // being laid out, and the dock itself hasn't been yet); -1 otherwise.
+    void widthChanged(int bottomWidth = -1);
 
     // `icon` is a kevc-* icon name, shown on the panel's tab.
     void add(const std::string& id, const Glib::ustring& title, Gtk::Widget& widget, const char* icon);
+    // A panel's name on its tab (the Compiler tab is Problems in a web project).
+    void setTitle(const std::string& id, const Glib::ustring& title);
     void move(Gtk::Widget& widget, Area area);
     // Brings a panel to the front: selects its tab and raises its window if it floats. A closed
     // panel comes back where it was.
@@ -43,6 +54,11 @@ private:
         Glib::ustring title;
         Gtk::Widget* widget;
         const char* icon;
+        // Its tab in the dock it's in now, made anew each time it's attached: the whole label, the
+        // name in it and the menu button. Null while it's closed.
+        Gtk::Widget* tab = nullptr;
+        Gtk::Label* tabText = nullptr;
+        Gtk::MenuButton* tabMenu = nullptr;
         bool closed = false; // out of every dock; we hold a reference so it isn't destroyed
         Area lastArea = Area::Bottom; // where a closed panel comes back
     };
@@ -61,10 +77,20 @@ private:
     Area areaOf(const Gtk::Notebook* notebook) const;
     void setupNotebook(Gtk::Notebook& notebook);
     void attach(Panel& panel, Gtk::Notebook& notebook);
-    Gtk::Widget& makeTabLabel(const Panel& panel);
+    Gtk::Widget& makeTabLabel(Panel& panel);
     Gtk::Notebook* newFloatingWindow(const Glib::ustring& title);
     void closeFloating(Gtk::Window* window, bool redock);
     void updateVisibility();
+    // Names for the tabs that fit and the menu button on the selected one (`current`, or the
+    // notebook's own current page when -1: it isn't updated yet while switch-page runs), in a row
+    // `width` wide (the notebook's own width when -1). True if a tab changed.
+    bool fitTabs(Gtk::Notebook& notebook, int current = -1, int width = -1);
+    bool fitAllTabs();
+    // Now with what's known, and again from idle once the tabs have their new sizes.
+    void fitTabsSoon();
+    void fitTabsFromIdle(int rounds);
+    // Gives the bottom dock its height: the user's, or 30% of the column until they choose one.
+    void sizeBottom();
     void saveLayoutSoon();
     void saveLayout();
     // Puts a panel into `to` before tab `position` (-1: at the end), from wherever it is.
@@ -77,6 +103,19 @@ private:
     Gtk::Notebook& bottom_;
     Gtk::Notebook& right_;
     Gtk::Paned& rightPaned_;
+    Gtk::Paned& bottomPaned_;
+    int bottomChosen_ = 0;    // the height the user dragged the bottom dock to; 0 until they do
+    bool bottomPlaced_ = false;  // a chosen height has been applied in this window
+    bool settingBottom_ = false; // sizeBottom() is moving the handle, not the user
+    bool pointerDown_ = false;   // a mouse button is held: a handle that moves now is being dragged
+    GtkEventController* pointerWatch_ = nullptr; // on the main window; keeps pointerDown_
+    gulong pointerWatchHandler_ = 0;
+    // What surrounds a tab's icon and name, measured on laid-out tabs: the tab's own padding and
+    // border, the space between two tabs, and the row's margin at each end. Until there's a row to
+    // measure these are GTK's Default theme's (the theme Kev-C++ always uses): starting lower
+    // would name one tab too many, and a row that scrolls can't be measured to find that out.
+    int tabChrome_ = 24, tabGap_ = 8, tabInset_ = 8, tabMenuWidth_ = 24;
+    sigc::connection fitIdle_;
     std::vector<Panel> panels_;
     std::vector<Floating> floating_;
     Glib::RefPtr<Gio::SimpleActionGroup> actions_;

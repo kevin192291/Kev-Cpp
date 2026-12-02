@@ -202,6 +202,14 @@ EditorTab::EditorTab(const std::filesystem::path& file, bool cppHeaders) : path_
     set_hexpand(true);
 
     g_signal_connect(buffer_, "modified-changed", G_CALLBACK(&EditorTab::onModifiedChanged), this);
+    // cursor-position follows the insert mark; a selection grown from its other end (Shift+click
+    // before the cursor) only moves selection_bound.
+    g_signal_connect_swapped(buffer_, "notify::cursor-position",
+                             G_CALLBACK(+[](EditorTab* tab) { tab->cursorMoved_.emit(); }), this);
+    auto onMark = +[](GtkTextBuffer* buffer, GtkTextIter*, GtkTextMark* mark, gpointer self) {
+        if (mark == gtk_text_buffer_get_selection_bound(buffer)) static_cast<EditorTab*>(self)->cursorMoved_.emit();
+    };
+    g_signal_connect(buffer_, "mark-set", G_CALLBACK(onMark), this);
     watchFile();
     g_signal_connect(search_, "notify::occurrences-count", G_CALLBACK(&EditorTab::onMatchCountChanged), this);
 
@@ -384,6 +392,18 @@ bool EditorTab::applyFix(const quickfix::Fix& fix) {
     gtk_text_buffer_insert(text, &at, insertion->text.data(), int(insertion->text.size()));
     gtk_text_buffer_end_user_action(text);
     return true;
+}
+
+EditorTab::CursorPlace EditorTab::cursorPlace() const {
+    GtkTextBuffer* buffer = GTK_TEXT_BUFFER(buffer_);
+    GtkTextIter cursor, start, end;
+    gtk_text_buffer_get_iter_at_mark(buffer, &cursor, gtk_text_buffer_get_insert(buffer));
+    CursorPlace place;
+    place.line = gtk_text_iter_get_line(&cursor) + 1;
+    place.column = gtk_text_iter_get_line_offset(&cursor) + 1;
+    if (gtk_text_buffer_get_selection_bounds(buffer, &start, &end))
+        place.selected = gtk_text_iter_get_offset(&end) - gtk_text_iter_get_offset(&start);
+    return place;
 }
 
 std::string EditorTab::toggleComment() {

@@ -22,12 +22,15 @@ struct Default {
 constexpr std::array kToolbarDefaults{
     Default{"web", {"web", ""}},
 };
+// Environment, Traces and Dependencies start closed: with them a SvelteKit project had ten tabs in a
+// dock that shows seven, and they're looked at now and then. Tools → Environment Variables and
+// Request Traces, Project → Outdated and Vulnerable Packages, and View → Panels open them.
 constexpr std::array kPanelDefaults{
     Default{"dev-server", {"web", ""}},
-    Default{"env", {"web", ""}},
+    Default{"env", {"", ""}},
     Default{"tests", {"web", ""}},
-    Default{"traces", {"web", ""}},
-    Default{"deps", {"web", ""}},
+    Default{"traces", {"", ""}},
+    Default{"deps", {"", ""}},
 };
 
 template <typename Table>
@@ -43,10 +46,6 @@ bool resolve(const Settings& settings, const std::string& key, bool fallback) {
     if (v == "hidden") return false;
     return fallback;
 }
-
-// With no project open, Dev-C++ shows its compile and debug buttons greyed out, and so does Kev-C++.
-// False would hide them (and the Execute and Debug menus' commands) until a project opens.
-constexpr bool kNoProjectLooksNative = true;
 
 // Group and panel ids are plain words, so they're safe as JSON pointer segments.
 std::string key(const char* section, const std::string& id, const std::string& profile) {
@@ -82,9 +81,6 @@ ProjectTools projectTools(const std::string& profile, const WebProject& web) {
         tools.svelteKit = web.flavor == WebFlavor::SvelteKit;
     } else if (profile == "cpp" || profile == "c") {
         tools.compiler = tools.gdb = tools.debugger = true;
-    } else {
-        // Nothing to build or debug yet: MainWindow greys these out until a project opens.
-        tools.compiler = tools.gdb = tools.debugger = kNoProjectLooksNative;
     }
     return tools;
 }
@@ -93,8 +89,8 @@ bool toolbarGroupApplies(const std::string& group, const ProjectTools& tools) {
     if (group == "build") return tools.builds();
     if (group == "debug") return tools.debugger;
     if (group == "project") return tools.compiler; // Project Options: compiler and linker
-    if (group == "web") return tools.devServer;    // its npm buttons also need a package.json
-    return true;                                   // File and Edit
+    if (group == "web") return tools.packageJson || tools.svelteKit; // npm's buttons, Running Servers
+    return true; // File and Edit
 }
 
 bool panelApplies(const std::string& panel, const ProjectTools& tools) {
@@ -104,6 +100,24 @@ bool panelApplies(const std::string& panel, const ProjectTools& tools) {
     if (panel == "tests" || panel == "deps") return tools.packageJson;
     if (panel == "env" || panel == "traces") return tools.svelteKit;
     return true; // the Terminal
+}
+
+std::vector<KeyHint> welcomeKeys(const ProjectTools& tools) {
+    std::vector<KeyHint> keys{
+        {"Ctrl+Shift+N", "new project"},
+        {"Ctrl+O", "open a project or folder"},
+        {"Ctrl+P", "search files and text"},
+        {"Ctrl+Shift+F", "find in all files"},
+        {"Ctrl+I", "auto format the file or selection"},
+    };
+    if (tools.compiler) {
+        keys.push_back({"F9 / F10 / F11", "compile / run / compile and run"});
+    } else if (tools.webBuild) {
+        keys.push_back({"F9 / F10", "check types / run in the browser"});
+        keys.push_back({"Ctrl+F12", "production build"});
+    }
+    if (tools.debugger) keys.push_back({"F5", "debug (F6 step over, F7 step into, F8 continue)"});
+    return keys;
 }
 
 bool toolchainToolUsed(const std::string& tool, const std::string& profile) {

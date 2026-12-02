@@ -28,6 +28,8 @@ struct Header {
     std::vector<std::string> packages;                      // pkg-config modules
     std::vector<std::string> includes; // "<vector>", "\"player.h\"": added to a C/C++ file that lacks them
     int sfml = 0; // the SFML major version it's written for; only shown when that's installed (or none)
+    // A folder's: the kinds of project it's written for ("cpp", "c", "web", "svelte"). Empty: any.
+    std::vector<std::string> projects;
 };
 
 // A snippet file's text split into its header (between two "---" lines at the very top) and the text
@@ -51,6 +53,7 @@ struct Entry {
     std::string key;             // a snippet's path relative to its root ("C and C++/SFML/Window.cpp")
     std::filesystem::path file;  // a snippet's file
     int sfml = 0;                // a snippet's Header::sfml
+    std::vector<std::string> projects; // a folder's Header::projects
 };
 
 // The folders merged into one tree, sorted: a later root's file replaces an earlier one's at the same
@@ -60,6 +63,12 @@ Entry scan(const std::vector<std::filesystem::path>& roots);
 // The tree without the snippets written for another SFML than `installedMajor` (2 or 3), and without
 // the folders that leaves empty: SFML 2 code doesn't build against SFML 3, nor the other way round.
 Entry forSfml(const Entry& root, int installedMajor);
+// The tree as a project of the given kinds sees it ("web" and "svelte" for a SvelteKit project):
+// top-level folders written for other kinds of project move into one "Other Languages" folder,
+// placed after the last folder that stays in their section, so the menu opens on the project's own
+// languages and the rest is one step away. Folders that name no kind stay where they are, and so
+// does everything with no kinds given (nothing open).
+Entry forProject(const Entry& root, const std::set<std::string>& kinds);
 // Labels, keys, orders and sections in one string: equal for trees that make the same menu.
 std::string signature(const Entry& root);
 // The labels from the top of the menu down to a snippet ("C/C++", "SFML", "Window"); empty if the key

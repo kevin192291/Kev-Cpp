@@ -103,6 +103,16 @@ void applyLine(Header& header, std::string_view line) {
             header.sfml = std::stoi(value);
         } catch (const std::exception&) {
         }
+    } else if (key == "projects") {
+        std::string word;
+        for (char ch : lower(value) + " ") {
+            if (isSpace(ch) || ch == ',') {
+                if (!word.empty()) header.projects.push_back(word);
+                word.clear();
+            } else {
+                word += ch;
+            }
+        }
     } else if (key == "includes") {
         // <a> <b> or "a.h": brackets and quotes are kept, separated by spaces or commas.
         std::string word;
@@ -167,6 +177,7 @@ void mergeDir(Entry& folder, const fs::path& dir, const std::string& keyPrefix, 
                 sub->label = h.label.empty() ? name : h.label;
                 sub->order = h.order;
                 sub->section = h.section;
+                sub->projects = h.projects;
             }
             mergeDir(*sub, item.path(), keyPrefix + name + "/", depth + 1);
         } else if (item.is_regular_file(ec)) {
@@ -409,6 +420,37 @@ Entry forSfml(const Entry& root, int installedMajor) {
             out.children.push_back(c);
         }
     }
+    return out;
+}
+
+Entry forProject(const Entry& root, const std::set<std::string>& kinds) {
+    if (kinds.empty()) return root;
+    Entry out = root;
+    out.children.clear();
+    Entry others;
+    others.label = "Other Languages";
+    others.folder = true;
+    size_t at = 0; // where the Other Languages folder goes among out's children
+    for (const auto& c : root.children) {
+        const bool mine = !c.folder || c.projects.empty() ||
+                          std::any_of(c.projects.begin(), c.projects.end(),
+                                      [&kinds](const std::string& kind) { return kinds.count(kind) > 0; });
+        if (!mine) {
+            if (others.children.empty()) {
+                others.section = c.section;
+                at = std::max(at, out.children.size());
+            }
+            others.order = c.order; // sorts where the last of them did
+            others.children.push_back(c);
+            others.children.back().section = others.section; // one list, without the top level's separators
+            continue;
+        }
+        out.children.push_back(c);
+        // After the last folder kept in the section the moved ones are in (the languages).
+        if (!others.children.empty() && c.section == others.section) at = out.children.size();
+    }
+    if (!others.children.empty())
+        out.children.insert(out.children.begin() + static_cast<std::ptrdiff_t>(at), std::move(others));
     return out;
 }
 

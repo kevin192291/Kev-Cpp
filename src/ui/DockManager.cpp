@@ -1,10 +1,12 @@
 #include "ui/DockManager.h"
 
+#include "core/DockLayout.h"
 #include "ui/IconWidgets.h"
 
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 
@@ -20,6 +22,27 @@ fs::path layoutFile() {
     return fs::path(Glib::get_user_config_dir()) / "kev-cpp" / "layout.json";
 }
 
+// The saved layout; an empty object when there's none or it's damaged (the default layout then).
+nlohmann::json readLayout() {
+    std::ifstream in(layoutFile());
+    if (!in) return nlohmann::json::object();
+    try {
+        nlohmann::json layout = nlohmann::json::parse(in);
+        if (layout.is_object()) return layout;
+    } catch (const std::exception&) {
+    }
+    return nlohmann::json::object();
+}
+
+// A widget's width with its padding and border, and where its left edge is in `in`.
+bool boundsIn(Gtk::Widget& widget, Gtk::Widget& in, double& x, double& width) {
+    graphene_rect_t r;
+    if (!widget.get_mapped() || !gtk_widget_compute_bounds(widget.gobj(), in.gobj(), &r)) return false;
+    x = r.origin.x;
+    width = r.size.width;
+    return true;
+}
+
 const char* areaName(DockManager::Area area) {
     switch (area) {
     case DockManager::Area::Bottom: return "bottom";
@@ -32,8 +55,46 @@ const char* areaName(DockManager::Area area) {
 } // namespace
 
 DockManager::DockManager(Gtk::ApplicationWindow& main, Gtk::Notebook& bottom, Gtk::Notebook& right,
-                         Gtk::Paned& rightPaned)
-    : main_(main), bottom_(bottom), right_(right), rightPaned_(rightPaned) {
+                         Gtk::Paned& rightPaned, Gtk::Paned& bottomPaned)
+    : main_(main), bottom_(bottom), right_(right), rightPaned_(rightPaned), bottomPaned_(bottomPaned) {
+    // Read now, not with the rest of the layout from idle: the dock gets its height in the window's
+    // first layout, and a saved height applied later would show as a jump.
+    const nlohmann::json saved = readLayout();
+    if (auto it = saved.find("bottomHeight"); it != saved.end() && it->is_number_integer())
+        bottomChosen_ = std::max(0, it->get<int>());
+    // The paned's largest position follows its height: the dock is sized when the column first has
+    // one, and again as the window changes while the 30% default still applies.
+    bottomPaned_.property_max_position().signal_changed().connect(sigc::mem_fun(*this, &DockManager::sizeBottom));
+    bottom_.property_visible().signal_changed().connect(sigc::mem_fun(*this, &DockManager::sizeBottom));
+    // The handle moving while a mouse button is down is the user choosing a height. It also moves
+    // when the window is resized or is too small for both; those aren't choices to remember.
+    // (gtkmm 4.10 has no wrapper for the legacy controller, the one that sees every event.)
+    pointerWatch_ = gtk_event_controller_legacy_new();
+    gtk_event_controller_set_propagation_phase(pointerWatch_, GTK_PHASE_CAPTURE);
+    auto onEvent = +[](GtkEventControllerLegacy*, GdkEvent* event, gpointer self) -> gboolean {
+        bool& down = static_cast<DockManager*>(self)->pointerDown_;
+        const GdkEventType type = gdk_event_get_event_type(event);
+        const guint buttons = GDK_BUTTON1_MASK | GDK_BUTTON2_MASK | GDK_BUTTON3_MASK;
+        if (type == GDK_BUTTON_PRESS) down = true;
+        else if (type == GDK_BUTTON_RELEASE) down = false;
+        // A release that went elsewhere (a tab dropped on another window) mustn't leave it set.
+        else if (type == GDK_MOTION_NOTIFY && !(gdk_event_get_modifier_state(event) & buttons)) down = false;
+        return FALSE; // only watching
+    };
+    pointerWatchHandler_ = g_signal_connect(pointerWatch_, "event", G_CALLBACK(onEvent), this);
+    // The window owns it; our own reference keeps it to disconnect from, since a window that's
+    // closing drops its controllers before we go.
+    gtk_widget_add_controller(GTK_WIDGET(main_.gobj()), GTK_EVENT_CONTROLLER(g_object_ref(pointerWatch_)));
+    bottomPaned_.property_position().signal_changed().connect([this] {
+        const int column = bottomPaned_.get_height();
+        if (settingBottom_ || !pointerDown_ || shuttingDown_ || column <= 0 || !bottom_.get_visible()) return;
+        const int height = column - bottomPaned_.get_position();
+        if (height <= 0 || height == bottomChosen_) return;
+        bottomChosen_ = height;
+        bottomPlaced_ = true;
+        saveLayoutSoon();
+    });
+    rightPaned_.property_position().signal_changed().connect([this] { widthChanged(); });
     actions_ = Gio::SimpleActionGroup::create();
     actions_->add_action_with_parameter("move", Glib::VARIANT_TYPE_STRING, [this](const Glib::VariantBase& v) {
         // "<panel id>:<bottom|right|window>"
@@ -63,6 +124,9 @@ DockManager::DockManager(Gtk::ApplicationWindow& main, Gtk::Notebook& bottom, Gt
 DockManager::~DockManager() {
     shuttingDown_ = true;
     saveTimer_.disconnect();
+    fitIdle_.disconnect();
+    g_signal_handler_disconnect(pointerWatch_, pointerWatchHandler_);
+    g_object_unref(pointerWatch_);
     // Empty the floating windows before deleting them: their panels belong to the main window.
     for (auto& f : floating_) {
         while (f.notebook->get_n_pages() > 0) f.notebook->remove_page(0);
@@ -80,6 +144,9 @@ void DockManager::close(Panel& panel, bool byUser) {
     // Our reference keeps the panel alive outside any dock (some panels are managed widgets).
     g_object_ref(panel.widget->gobj());
     if (from) from->remove_page(*panel.widget);
+    panel.tab = nullptr; // its tab went with the page
+    panel.tabText = nullptr;
+    panel.tabMenu = nullptr;
     saveLayoutSoon();
     closedChanged_.emit(panel.id, true, byUser);
 }
@@ -91,6 +158,18 @@ void DockManager::reopen(Panel& panel, bool byUser) {
                                                         : newFloatingWindow(panel.title);
     attach(panel, *to);
     g_object_unref(panel.widget->gobj());
+    // Back where the panels' order puts it, not at the end: a project that opens brings Compiler,
+    // Compile Log and Run back in front of the Terminal that stayed.
+    auto placeOf = [this](Gtk::Widget* page) {
+        for (size_t i = 0; i < panels_.size(); ++i)
+            if (panels_[i].widget == page) return static_cast<int>(i);
+        return static_cast<int>(panels_.size());
+    };
+    std::vector<int> open;
+    for (int i = 0; i < to->get_n_pages(); ++i)
+        if (Gtk::Widget* page = to->get_nth_page(i); page != panel.widget) open.push_back(placeOf(page));
+    to->reorder_child(*panel.widget, dock::reopenPosition(open, placeOf(panel.widget)));
+    fitTabsSoon();
     closedChanged_.emit(panel.id, false, byUser);
 }
 
@@ -153,7 +232,8 @@ DockManager::Area DockManager::areaOf(const Gtk::Notebook* notebook) const {
 }
 
 void DockManager::setupNotebook(Gtk::Notebook& notebook) {
-    notebook.set_scrollable(true);
+    notebook.set_scrollable(true); // only once even the tabs' icons don't fit (fitTabs)
+    notebook.add_css_class("kevc-dock");
     // A panel tab dropped anywhere on a dock (its tabs or its panel) goes into it.
     auto target = Gtk::DropTarget::create(GTK_TYPE_WIDGET, Gdk::DragAction::MOVE);
     target->signal_drop().connect(
@@ -173,10 +253,17 @@ void DockManager::setupNotebook(Gtk::Notebook& notebook) {
         },
         false);
     notebook.add_controller(target);
+    // The selected tab has the menu button and keeps its name first.
+    notebook.signal_switch_page().connect([this, nb = &notebook](Gtk::Widget*, guint page) {
+        if (shuttingDown_) return;
+        fitTabs(*nb, static_cast<int>(page));
+        fitTabsSoon();
+    });
     auto changed = [this, nb = &notebook](Gtk::Widget*, guint) {
         if (shuttingDown_) return;
         updateVisibility();
         saveLayoutSoon();
+        fitTabsSoon();
         // A floating window whose last panel was dragged or moved away closes itself.
         if (nb->get_n_pages() == 0) {
             for (auto& f : floating_)
@@ -190,9 +277,12 @@ void DockManager::setupNotebook(Gtk::Notebook& notebook) {
     notebook.signal_page_removed().connect(changed);
 }
 
-Gtk::Widget& DockManager::makeTabLabel(const Panel& panel) {
+Gtk::Widget& DockManager::makeTabLabel(Panel& panel) {
     auto* box = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 2);
-    box->append(*makeIconLabel(panel.icon, panel.title));
+    Gtk::Widget* name = makeIconLabel(panel.icon, panel.title);
+    panel.tab = box;
+    panel.tabText = dynamic_cast<Gtk::Label*>(name->get_last_child());
+    box->append(*name);
 
     auto menu = Gio::Menu::create();
     auto item = [&](const char* label, const char* where) {
@@ -212,9 +302,25 @@ Gtk::Widget& DockManager::makeTabLabel(const Panel& panel) {
     button->set_icon_name("view-more-symbolic");
     button->set_has_frame(false);
     button->set_menu_model(menu);
-    button->set_tooltip_text("Move this panel (or drag the tab)");
+    button->set_tooltip_text("Move or close this panel (or drag the tab)");
     button->add_css_class("kevc-tab-menu");
+    button->set_visible(false); // fitTabs() shows the selected tab's
     box->append(*button);
+    panel.tabMenu = button;
+    // A right-click on any tab opens its menu: the tab is selected first, which shows the button
+    // the menu hangs from.
+    Gtk::Widget* page = panel.widget;
+    auto rightClick = Gtk::GestureClick::create();
+    rightClick->set_button(GDK_BUTTON_SECONDARY);
+    rightClick->signal_pressed().connect([this, page](int, double, double) {
+        show(*page);
+        Glib::signal_idle().connect_once(sigc::track_obj(
+            [this, page] {
+                if (Panel* p = find(*page); p && p->tabMenu && p->tabMenu->get_visible()) p->tabMenu->popup();
+            },
+            *this));
+    });
+    box->add_controller(rightClick);
 
     // Tabs are dragged with our own drag source rather than GtkNotebook's detachable tabs. Those
     // offer the tab to every program on the desktop, and GTK 4.14 crashes when one of them reads it
@@ -254,6 +360,120 @@ Gtk::Widget& DockManager::makeTabLabel(const Panel& panel) {
 
 void DockManager::attach(Panel& panel, Gtk::Notebook& notebook) {
     notebook.append_page(*panel.widget, makeTabLabel(panel));
+}
+
+void DockManager::setTitle(const std::string& id, const Glib::ustring& title) {
+    Panel* panel = find(id);
+    if (!panel || panel->title == title) return;
+    panel->title = title;
+    if (panel->closed || !panel->tabText) return;
+    panel->tabText->set_text(title);
+    fitTabsSoon();
+}
+
+bool DockManager::fitTabs(Gtk::Notebook& notebook, int current, int width) {
+    if (current < 0) current = notebook.get_current_page();
+    if (width < 0) width = notebook.get_width();
+    std::vector<Panel*> tabs;
+    for (int i = 0; i < notebook.get_n_pages(); ++i) {
+        Panel* panel = find(*notebook.get_nth_page(i));
+        if (!panel || !panel->tab || !panel->tabText || !panel->tabMenu) return false;
+        tabs.push_back(panel);
+    }
+    const int count = static_cast<int>(tabs.size());
+    bool changed = false;
+    // One menu button in the row, on the selected tab, instead of one on every tab.
+    for (int i = 0; i < count; ++i) {
+        changed = changed || tabs[i]->tabMenu->get_visible() != (i == current);
+        tabs[i]->tabMenu->set_visible(i == current);
+    }
+
+    // The sizes around a tab's icon and name, from tabs that are laid out. A tab added just now has
+    // no size yet: the last measurements (or the first guesses) stand in until the look from idle.
+    // In a row that scrolls, tabs out of view aren't mapped and the first one sits after an arrow,
+    // so the row's margin is only read when every tab is in view.
+    const bool allInView = std::all_of(tabs.begin(), tabs.end(), [](Panel* p) {
+        return p->tab->get_parent() && p->tab->get_parent()->get_mapped() && p->tab->get_parent()->get_child_visible();
+    });
+    double x = 0, tabWidth = 0, nextX = 0, nextWidth = 0;
+    for (int i = 0; i < count; ++i) {
+        Gtk::Widget* tab = tabs[i]->tab->get_parent(); // GtkNotebook's own tab, around our label
+        if (!tab || tabs[i]->tab->get_width() <= 0 || !boundsIn(*tab, notebook, x, tabWidth)) continue;
+        tabChrome_ = static_cast<int>(std::lround(tabWidth)) - tabs[i]->tab->get_width();
+        if (i == 0 && allInView) tabInset_ = std::max(0, static_cast<int>(std::lround(x)));
+        Gtk::Widget* next = i + 1 < count ? tabs[i + 1]->tab->get_parent() : nullptr;
+        if (next && boundsIn(*next, notebook, nextX, nextWidth))
+            tabGap_ = std::max(0, static_cast<int>(std::lround(nextX - (x + tabWidth))));
+        if (i == current && tabs[i]->tabMenu->get_width() > 0) tabMenuWidth_ = tabs[i]->tabMenu->get_width();
+    }
+    if (width <= 0) return changed; // not laid out yet: widthChanged() comes when it is
+
+    constexpr int kIcon = 16, kNameSpacing = 5, kMenuSpacing = 2; // makeIconLabel's, and makeTabLabel's box
+    std::vector<dock::TabWidth> widths;
+    for (int i = 0; i < count; ++i) {
+        int text = 0, height = 0;
+        tabs[i]->tabText->create_pango_layout(tabs[i]->tabText->get_text())->get_pixel_size(text, height);
+        const int menu = i == current ? kMenuSpacing + tabMenuWidth_ : 0;
+        widths.push_back({tabChrome_ + tabGap_ + kIcon + menu, kNameSpacing + text});
+    }
+    // Each tab was counted with the space after it; the last one has none.
+    const std::vector<bool> named = dock::namedTabs(widths, current, width - 2 * tabInset_ + tabGap_);
+    for (int i = 0; i < count; ++i) {
+        changed = changed || tabs[i]->tabText->get_visible() != named[i];
+        tabs[i]->tabText->set_visible(named[i]);
+        // A tab that's only an icon says what it is when pointed at.
+        tabs[i]->tab->set_tooltip_text(named[i] ? Glib::ustring() : tabs[i]->title);
+    }
+    return changed;
+}
+
+bool DockManager::fitAllTabs() {
+    bool changed = fitTabs(bottom_);
+    changed = fitTabs(right_) || changed;
+    for (auto& f : floating_) changed = fitTabs(*f.notebook) || changed;
+    return changed;
+}
+
+void DockManager::fitTabsFromIdle(int rounds) {
+    if (shuttingDown_ || fitIdle_.connected()) return;
+    fitIdle_ = Glib::signal_idle().connect(sigc::track_obj(
+        [this, rounds] {
+            fitIdle_.disconnect();
+            // A change moves the tabs, and what's measured on them may differ once they're laid out
+            // again (a row that scrolled no longer does): look again, a few times at most.
+            if (!shuttingDown_ && fitAllTabs() && rounds > 1) fitTabsFromIdle(rounds - 1);
+            return false;
+        },
+        *this));
+}
+
+void DockManager::fitTabsSoon() {
+    if (shuttingDown_) return;
+    fitAllTabs();
+    fitTabsFromIdle(3);
+}
+
+void DockManager::widthChanged(int bottomWidth) {
+    if (shuttingDown_) return;
+    // At once for the bottom dock when its new width is known: the window lays out again before it's
+    // drawn, so a narrower row never shows its scroll arrows for a frame. The other docks get their
+    // widths after this call; the look from idle is theirs.
+    if (bottomWidth > 0) fitTabs(bottom_, -1, bottomWidth);
+    fitTabsFromIdle(3);
+}
+
+void DockManager::sizeBottom() {
+    const int column = bottomPaned_.get_height();
+    if (shuttingDown_ || column <= 0 || !bottom_.get_visible()) return;
+    // A height the user chose is set once; the paned keeps it from then on (its end child doesn't
+    // resize with the window). Until they choose, the dock follows the window at 30%.
+    if (bottomChosen_ > 0 && bottomPlaced_) return;
+    bottomPlaced_ = bottomChosen_ > 0;
+    const int position = column - dock::bottomHeight(column, bottomChosen_);
+    if (position == bottomPaned_.get_position()) return;
+    settingBottom_ = true;
+    bottomPaned_.set_position(position);
+    settingBottom_ = false;
 }
 
 void DockManager::add(const std::string& id, const Glib::ustring& title, Gtk::Widget& widget, const char* icon) {
@@ -403,6 +623,10 @@ void DockManager::updateVisibility() {
 }
 
 void DockManager::resetLayout() {
+    bottomChosen_ = 0; // back to 30% of the column
+    bottomPlaced_ = false;
+    sizeBottom();
+    saveLayoutSoon();
     for (auto& p : panels_) move(*p.widget, Area::Bottom);
     // Restore the original tab order (closed panels stay closed, but come back at the bottom).
     int position = 0;
@@ -430,19 +654,14 @@ void DockManager::saveLayout() {
     }
     std::error_code ec;
     fs::create_directories(layoutFile().parent_path(), ec);
-    std::ofstream(layoutFile()) << nlohmann::json{{"version", 1}, {"panels", panels}}.dump(2) << "\n";
+    nlohmann::json layout{{"version", 1}, {"panels", panels}};
+    if (bottomChosen_ > 0) layout["bottomHeight"] = bottomChosen_;
+    std::ofstream(layoutFile()) << layout.dump(2) << "\n";
 }
 
 void DockManager::restoreLayout() {
     restored_ = true;
-    std::ifstream in(layoutFile());
-    if (!in) return;
-    nlohmann::json layout;
-    try {
-        layout = nlohmann::json::parse(in);
-    } catch (const std::exception&) {
-        return; // a damaged layout file just means the default layout
-    }
+    const nlohmann::json layout = readLayout();
     restoring_ = true;
     const nlohmann::json panels = layout.value("panels", nlohmann::json::object()); // keep alive while iterating
     for (auto& [id, where] : panels.items()) {

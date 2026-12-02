@@ -220,6 +220,9 @@ private:
     // Web projects (package.json): flavour, scripts, dependencies, SvelteKit creation.
     void refreshWebProject();
     void recheckWebProject(); // again later: a package.json or Vite that appeared changes what shows
+    void updateCursorLabel(EditorTab* tab); // the status bar's Ln/Col; hidden without an editor
+    // What build output's panel is called in a sentence: "the Compile Log", or "Output" in a web project.
+    std::string logName() const { return projectTools_.webBuild ? "Output" : "the Compile Log"; }
     void installDependencies();
     // Project → Packages in a web project: versions, locking, the package source (NpmPackagesDialog).
     void showNpmPackages();
@@ -254,6 +257,7 @@ private:
     void loadBoilerplate();
     // Puts `tree` in the menus if it isn't what they show already, a few entries at a time (see the .cpp).
     void showBoilerplate(boilerplate::Entry tree);
+    void arrangeBoilerplate(); // boilerplateScanned_ into the menus, ordered for the open project
     void fillBoilerplateSlices(std::shared_ptr<std::vector<std::function<void()>>> steps, size_t next);
     // Runs `then` once the menu an item was chosen from has gone, closing a menu GTK opens by itself
     // meanwhile (see the .cpp).
@@ -405,13 +409,21 @@ private:
     Glib::RefPtr<TerminalPane> runConsole_ = TerminalPane::create(); // the Run tab
     Glib::RefPtr<TerminalPane> shell_ = TerminalPane::create();      // the Terminal tab
     std::map<Task, std::unique_ptr<TaskButton>> taskButtons_; // the design's buttons that show Stop
+    // A web project's own Run in Browser, Check Types and Production Build buttons, for the same tasks.
+    std::map<Task, std::unique_ptr<TaskButton>> webTaskButtons_;
     // Named groups of toolbar buttons that View → Toolbars shows or hides per profile: the design's
     // boxes in its toolbar rows, each after a separator.
     std::vector<std::pair<std::string, Gtk::Box*>> toolbarGroups_;
     // View → Toolbars / Panels check items, by group or panel id.
     std::map<std::string, Glib::RefPtr<Gio::SimpleAction>> toolbarActions_;
+    std::vector<std::function<void()>> dockToggles_; // each sets a View → … Panel item's tick from its dock
+    // View → Panels names the Compiler and Compile Log panels Problems and Output in a web project:
+    // the design has an item for each name, and these are the web names' actions, by panel id.
+    std::map<std::string, Glib::RefPtr<Gio::SimpleAction>> webPanelActions_;
     std::map<std::string, Glib::RefPtr<Gio::SimpleAction>> panelActions_;
     boilerplate::Entry boilerplate_;  // what the Boilerplate menu shows
+    boilerplate::Entry boilerplateScanned_; // what's on disk; boilerplate_ is this arranged for the project
+    bool boilerplateRead_ = false;          // the first scan is in: there's something to arrange
     std::string boilerplateSignature_; // of boilerplate_, to rebuild the menu only when it changes
     std::vector<Glib::RefPtr<Gio::FileMonitor>> boilerplateMonitors_;
     sigc::connection boilerplateSoon_;
@@ -422,7 +434,6 @@ private:
     ProjectTools projectTools_; // which tools what's open uses: decides what shows (applyProfile)
     bool applyingProfile_ = false; // setting the Debug/Release choice from the project, not the user
     std::unique_ptr<TaskButton> continueTask_; // Continue while paused, Pause while the program runs
-    std::unique_ptr<TaskButton> devServerTask_;
 
     BuildRunner build_;
     Task buildTask_ = Task::None;   // which button started the running build
@@ -437,7 +448,7 @@ private:
     bool serverWasReady_ = false; // tells a failed start from a server that stopped later
     WebProject web_;              // the open web project's package.json, read when it opens
     std::string installLabel_; // the design's label for Install Dependencies, naming npm
-    std::string debugMenuLabel_; // the design's label for the Debug menu, kept while the menu is out of the bar
+    std::string barMenuLabels_[3]; // the design's labels for Project, Execute and Debug while they're out of the bar
     std::string doneLabel_;       // see runCommands
     bool openBrowserWhenReady_ = false;
     Glib::RefPtr<DevServerPanel> serverPanel_ = DevServerPanel::create();

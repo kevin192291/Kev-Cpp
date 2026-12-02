@@ -21,6 +21,7 @@ protected:
     NewProjectDialogUi(BaseObjectType* object, const Glib::RefPtr<Gtk::Builder>& builder);
 
     // The objects with an id.
+    Gtk::ScrolledWindow* templatesScroll_ = nullptr;
     Gtk::ListBox* templates_ = nullptr;
     Gtk::Entry* name_ = nullptr;
     Gtk::Entry* location_ = nullptr;

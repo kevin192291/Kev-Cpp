@@ -162,10 +162,23 @@ void MainWindow::loadBoilerplate() {
 }
 
 void MainWindow::showBoilerplate(boilerplate::Entry tree) {
+    boilerplateScanned_ = std::move(tree);
+    boilerplateRead_ = true;
+    arrangeBoilerplate();
+}
+
+void MainWindow::arrangeBoilerplate() {
+    if (!boilerplateRead_) return; // the startup scan isn't in yet; it arranges when it is
     if (anyPopoverOpen(*menuBar_)) { // rebuilding would close it under the pointer
         refreshBoilerplateSoon();
         return;
     }
+    // A project's own languages at the top, the other kinds' under Other Languages.
+    std::set<std::string> kinds;
+    if (profile_ == "cpp" || profile_ == "c") kinds = {profile_};
+    else if (profile_ == "web") kinds = {"web"};
+    if (profile_ == "web" && web_.svelte()) kinds.insert("svelte");
+    boilerplate::Entry tree = boilerplate::forProject(boilerplateScanned_, kinds);
     std::string sig = boilerplate::signature(tree);
     if (sig == boilerplateSignature_) return;
     boilerplate_ = std::move(tree);
