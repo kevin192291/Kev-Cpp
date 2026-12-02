@@ -28,6 +28,8 @@ public:
     void clearLiveValues();
     void appendConsole(const std::string& text);
     void clearConsole();
+    // The GDB Console is gdb's: a web project (js-debug) has no use for it.
+    void setGdbConsoleShown(bool shown);
 
     sigc::signal<void(int level)>& signalFrameActivated() { return frameActivated_; }
     sigc::signal<void(const std::filesystem::path&, int line)>& signalBreakpointActivated() { return bpActivated_; }

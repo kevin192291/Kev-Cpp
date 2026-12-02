@@ -14,6 +14,10 @@ struct ToolInfo {
     std::string purpose;   // shown to the user when the tool is missing
     std::optional<std::filesystem::path> path;
     std::string version;   // first line of `<tool> --version`, empty if not found
+    // For a project's own tools in Toolchain Info (webToolchain). Kev-C++'s own leave these as they are.
+    std::string origin;         // whose it is, shown under the name in place of required/optional
+    std::string missing;        // said when it isn't found, in place of "Not found: <purpose>"
+    bool runForVersion = true;  // false for a node package: `version` is what its package.json states
 
     bool found() const { return path.has_value(); }
 };

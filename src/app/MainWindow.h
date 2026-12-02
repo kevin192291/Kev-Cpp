@@ -13,6 +13,7 @@
 #include "core/RecentProjects.h"
 #include "core/Tabs.h"
 #include "core/Version.h"
+#include "core/ProjectKinds.h"
 #include "core/WebProject.h"
 #include "debug/DebugController.h"
 #include "debug/DebugPanel.h"
@@ -218,6 +219,7 @@ private:
 
     // Web projects (package.json): flavour, scripts, dependencies, SvelteKit creation.
     void refreshWebProject();
+    void recheckWebProject(); // again later: a package.json or Vite that appeared changes what shows
     void installDependencies();
     // Project → Packages in a web project: versions, locking, the package source (NpmPackagesDialog).
     void showNpmPackages();
@@ -417,6 +419,7 @@ private:
     BackgroundJob boilerplateJob_;     // the startup scan (loadBoilerplate)
     int sfmlMajor_ = 0; // the installed SFML's (sfml::detect), for which SFML snippets the menu shows
     std::string profile_ = "none";
+    ProjectTools projectTools_; // which tools what's open uses: decides what shows (applyProfile)
     bool applyingProfile_ = false; // setting the Debug/Release choice from the project, not the user
     std::unique_ptr<TaskButton> continueTask_; // Continue while paused, Pause while the program runs
     std::unique_ptr<TaskButton> devServerTask_;
@@ -434,6 +437,7 @@ private:
     bool serverWasReady_ = false; // tells a failed start from a server that stopped later
     WebProject web_;              // the open web project's package.json, read when it opens
     std::string installLabel_; // the design's label for Install Dependencies, naming npm
+    std::string debugMenuLabel_; // the design's label for the Debug menu, kept while the menu is out of the bar
     std::string doneLabel_;       // see runCommands
     bool openBrowserWhenReady_ = false;
     Glib::RefPtr<DevServerPanel> serverPanel_ = DevServerPanel::create();

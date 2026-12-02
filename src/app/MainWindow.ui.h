@@ -45,6 +45,10 @@ protected:
     Gtk::Box* projectGroup_ = nullptr;
     Gtk::Separator* webSeparator_ = nullptr;
     Gtk::Box* webGroup_ = nullptr;
+    Gtk::Button* installButton_ = nullptr;
+    Gtk::Button* npmPackagesButton_ = nullptr;
+    Gtk::Button* testsButton_ = nullptr;
+    Gtk::MenuButton* scriptsButton_ = nullptr;
     Gtk::Button* devServerButton_ = nullptr;
     Gtk::Button* serversButton_ = nullptr;
     Gtk::Paned* hpaned_ = nullptr;
@@ -89,6 +93,7 @@ protected:
     Glib::RefPtr<Gio::Menu> executeWebSection_;
     Glib::RefPtr<Gio::Menu> executeWebBuildSection_;
     Glib::RefPtr<Gio::Menu> executeStopSection_;
+    Glib::RefPtr<Gio::Menu> debugMenu_;
     Glib::RefPtr<Gio::Menu> toolsMenu_;
     Glib::RefPtr<Gio::Menu> toolsWebSection_;
     Glib::RefPtr<Gio::Menu> toolsSection_;

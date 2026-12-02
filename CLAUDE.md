@@ -8,7 +8,7 @@ The project is called Kev-C++ (Kev-Cpp in file and repo names), never Dev-K++.
 ## Build & test
 
 ```sh
-cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build   # 321 tests
+cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build   # 327 tests
 ./install.sh    # Release build in build/release → ~/.local, updates the copy in the applications menu
 ```
 
@@ -37,7 +37,8 @@ verified by driving the real app (see "GUI testing").
   (the Welcome tab's recent and pinned folders, in settings under /recent), `GitStatus` (`git status
   --porcelain -z` → which files have uncommitted changes, for the Project tab), `Settings`
   (`~/.config/kev-cpp/settings.json`), `ToolLocator` (PATH, node_modules/.bin, `/opt/st/stm32cube*`),
-  `ProjectKinds` (per-kind traits, toolbar/panel visibility per profile), `WebProject` (package.json
+  `ProjectKinds` (per-kind traits, `ProjectTools`: which tools what's open uses and so what shows, toolbar/panel
+  visibility per profile, Toolchain Info's list for a project), `WebProject` (package.json
   flavour, package manager, Vite/svelte-check/sv commands), `SvelteKit` (routes, exports, load keys,
   data flow, `$env` report), `Dap` (js-debug launch configs, DAP replies), `TestReport` (Vitest/
   Playwright JSON), `WebReports` (OTLP spans → waterfall, npm outdated/audit), `UiDocument` (GtkBuilder
@@ -212,14 +213,27 @@ verified by driving the real app (see "GUI testing").
   (one process, dies with the IDE) on the first free port from 5173 with `--strictPort --host 127.0.0.1`.
   `.bin` tools are resolved to their scripts and run with our node (`nodeBin`), not via PATH: npm's
   `.bin` entries are symlinks, pnpm's are `#!/bin/sh` shims whose `exec node "$basedir/…"` line names the script.
+  `refreshWebProject()` ends with `updateServerPage()`: the Dev Server panel's stopped text names the
+  project's server, and setProject used to set it before `web_` was read (a SvelteKit project said it
+  served the folder on 5465).
 - **Toolbar groups / panels**: named groups (file, edit, build, debug, project, web) and closable
   panels, Auto/Shown/Hidden per profile in settings (`/toolbars/<id>/<profile>`, `/panels/<id>/<profile>`);
   `applyProfile()` after every open. Defaults live in `ProjectKinds.cpp` (web-only: web toolbar,
   dev-server/env/tests/traces/deps panels). On top of that, what can't apply is gone, not just off
-  by default (`toolbarGroupApplies`, `panelApplies`, `usesNativeTools`/`usesWebTools`): C/C++ hide the
-  web group, web panels, npm menu items and dev-server Tools items; web hides the project group,
-  Debug/Release, Clean, Packages/Project Options; env/traces need SvelteKit. Such items are also left
-  out of View → Toolbars/Panels. `updateMenus()` runs on every applyProfile: the design's Project,
+  by default, and one table decides it (the user's rule: working on one kind of project, never see
+  another kind's things): `projectTools(profile, web_)` gives a `ProjectTools` (compiler, gdb,
+  debugger, webBuild, devServer, packageJson, svelteKit) that `toolbarGroupApplies`, `panelApplies`,
+  applyProfile and updateMenus ask. C/C++ hide the web group, web panels, npm menu items and
+  dev-server Tools items; web hides the project group, Debug/Release, Clean, Packages/Project Options
+  and the Debug panel's GDB Console (`DebugPanel::setGdbConsoleShown`); plain TypeScript has no
+  debugger (js-debug launches Vite), so its debug group, Debug panel, Watches tab and the whole Debug
+  menu go (updateMenus takes `debugMenu_` out of `menubar_` and puts it back after Execute); the npm
+  buttons, menu items and the Tests/Dependencies panels wait for a package.json; env/traces need
+  SvelteKit. Nothing or a plain folder open keeps Dev-C++'s look (compiler and debugger buttons
+  greyed out, `kNoProjectLooksNative`) and shows nothing of the web's. `recheckWebProject()` (before
+  a build, the dev server, Install, JS debugging and Toolchain Info) re-applies the profile when
+  package.json changed what the project uses. `ProjectKindsTest` holds the whole table, one letter
+  per case. Such items are also left out of View → Toolbars/Panels. `updateMenus()` runs on every applyProfile: the design's Project,
   Execute and Tools menus have a section with an id for each case (web names: Check Types,
   Production Build) and it picks the ones that apply; View → Toolbars/Panels and File → Close
   Project/Close Folder list every item with `hidden-when="action-disabled"`, and it (or
@@ -427,6 +441,13 @@ verified by driving the real app (see "GUI testing").
   XDG_STATE_HOME (and XDG_DATA_HOME, for the trash) to scratch folders.
 - **No project open**: updateToolbar() also enables/disables the win.* build, run, debug and project
   actions, so menus grey out and their keys do nothing.
+- **Toolchain Info** lists the open project's tools first ("This project uses", `toolchainToolUsed`)
+  and the rest under "Not used by this project", so a web project doesn't open on gcc and gdb. A web
+  project adds its own rows (`webToolchain`: package manager, Vite, svelte-check or the bundled
+  TypeScript, the language servers, js-debug, the browser for debugging). Node packages show their
+  package.json's version and are never run (`ToolInfo::runForVersion`); one that isn't installed says
+  "Project → Install Dependencies". The list's scrollbar always shows (overlay scrolling off), since
+  the grouped list is taller than the window allows.
 - **C/C++ indenter**: a GtkSourceIndenter set on C/C++ buffers. GtkSourceView 5 asks is_trigger on key
   press, lets the input method insert the key, then calls indent() just after it (only if the IM
   inserted exactly that character). Triggers: Return, '{', '}', ':'. Decisions are in core/CppStyle
@@ -575,7 +596,9 @@ Roadmap: docs/ROADMAP.md. Done: M0 (foundations), W1–W5 (web/SvelteKit, includ
 browser debugging, checked end to end) G1–G3 (GTK designer: model, preview, properties; palette, drag and
 drop, signals; gtkmm/C code, GTK 4 app templates). Now: G4 (Kev-C++'s own windows in its designer;
 the user's goal is to develop Kev-C++ entirely in Kev-C++). Then S1 (STM32). Each milestone gets its
-own plan first.
+own plan first. Alongside: U1 (one project type at a time, fit and finish; docs/ROADMAP.md) has step 1
+done (what shows per project type); steps 2–4 (web build group and icons, bottom dock, fit-and-finish
+list) wait for the user's four decisions listed there.
 
 ## Conventions
 

@@ -220,4 +220,10 @@ void DebugPanel::clearConsole() {
     consoleView_->get_buffer()->set_text("");
 }
 
+void DebugPanel::setGdbConsoleShown(bool shown) {
+    // The page is the box holding the view and the entry; a notebook hides a hidden page's tab,
+    // and moves to another page if it was the one showing.
+    consoleEntry_->get_parent()->set_visible(shown);
+}
+
 } // namespace kevc

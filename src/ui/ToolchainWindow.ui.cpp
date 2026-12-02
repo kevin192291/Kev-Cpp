@@ -10,7 +10,7 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
   <object class="GtkWindow" id="ToolchainWindow">
     <property name="title">Toolchain</property>
     <property name="modal">true</property>
-    <property name="default-width">640</property>
+    <property name="default-width">760</property>
     <child>
       <object class="GtkBox">
         <property name="orientation">vertical</property>
@@ -30,6 +30,7 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
         <child>
           <object class="GtkScrolledWindow">
             <property name="hscrollbar-policy">never</property>
+            <property name="overlay-scrolling">false</property>
             <property name="propagate-natural-height">true</property>
             <property name="max-content-height">460</property>
             <property name="vexpand">true</property>

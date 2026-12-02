@@ -351,7 +351,7 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
                   <object class="GtkBox" id="webGroup_">
                     <property name="spacing">1</property>
                     <child>
-                      <object class="GtkButton">
+                      <object class="GtkButton" id="installButton_">
                         <property name="action-name">win.web-install</property>
                         <property name="icon-name">kevc-workspace</property>
                         <property name="tooltip-text">Install Dependencies (npm install)</property>
@@ -360,7 +360,7 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
                       </object>
                     </child>
                     <child>
-                      <object class="GtkButton">
+                      <object class="GtkButton" id="npmPackagesButton_">
                         <property name="action-name">win.packages</property>
                         <property name="icon-name">kevc-settings</property>
                         <property name="tooltip-text">Packages: versions, locking and where they come from</property>
@@ -369,7 +369,7 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
                       </object>
                     </child>
                     <child>
-                      <object class="GtkButton">
+                      <object class="GtkButton" id="testsButton_">
                         <property name="action-name">win.web-tests</property>
                         <property name="icon-name">kevc-bool-variable</property>
                         <property name="tooltip-text">Run Tests (Vitest or Playwright)</property>
@@ -378,7 +378,7 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
                       </object>
                     </child>
                     <child>
-                      <object class="GtkMenuButton">
+                      <object class="GtkMenuButton" id="scriptsButton_">
                         <property name="icon-name">kevc-terminal</property>
                         <property name="tooltip-text">Run a package.json script</property>
                         <property name="has-frame">false</property>
@@ -1069,7 +1069,7 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
         </item>
       </section>
     </submenu>
-    <submenu>
+    <submenu id="debugMenu_">
       <attribute name="label" translatable="yes">_Debug</attribute>
       <section>
         <item>
@@ -1371,6 +1371,10 @@ MainWindowUi::MainWindowUi(BaseObjectType* object, const Glib::RefPtr<Gtk::Build
     projectGroup_ = builder->get_widget<Gtk::Box>("projectGroup_");
     webSeparator_ = builder->get_widget<Gtk::Separator>("webSeparator_");
     webGroup_ = builder->get_widget<Gtk::Box>("webGroup_");
+    installButton_ = builder->get_widget<Gtk::Button>("installButton_");
+    npmPackagesButton_ = builder->get_widget<Gtk::Button>("npmPackagesButton_");
+    testsButton_ = builder->get_widget<Gtk::Button>("testsButton_");
+    scriptsButton_ = builder->get_widget<Gtk::MenuButton>("scriptsButton_");
     devServerButton_ = builder->get_widget<Gtk::Button>("devServerButton_");
     serversButton_ = builder->get_widget<Gtk::Button>("serversButton_");
     hpaned_ = builder->get_widget<Gtk::Paned>("hpaned_");
@@ -1415,6 +1419,7 @@ MainWindowUi::MainWindowUi(BaseObjectType* object, const Glib::RefPtr<Gtk::Build
     executeWebSection_ = builder->get_object<Gio::Menu>("executeWebSection_");
     executeWebBuildSection_ = builder->get_object<Gio::Menu>("executeWebBuildSection_");
     executeStopSection_ = builder->get_object<Gio::Menu>("executeStopSection_");
+    debugMenu_ = builder->get_object<Gio::Menu>("debugMenu_");
     toolsMenu_ = builder->get_object<Gio::Menu>("toolsMenu_");
     toolsWebSection_ = builder->get_object<Gio::Menu>("toolsWebSection_");
     toolsSection_ = builder->get_object<Gio::Menu>("toolsSection_");

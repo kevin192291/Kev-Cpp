@@ -218,10 +218,17 @@ replaces the program, its bundled tools and the menu entry, and installs any mis
 - **Toolbars and panels to suit the project**: View → Toolbars shows or hides each group of toolbar
   buttons, and View → Panels (or Close Panel on a tab's ⋮ menu) each panel, separately for each kind of
   project (C++, C, web…). What a project can't use isn't shown at all: a C or C++ project has no web
-  toolbar, web panels (Dev Server, Environment, Tests, Traces, Dependencies) or npm menu items; a web
-  project has no Debug/Release choice, Clean, Project Options or Packages, and its build buttons and
-  Execute menu say what they do there (Check Types, Run the dev server, Production Build). Environment
-  and Traces only show for SvelteKit apps, Routes too.
+  toolbar, web panels (Dev Server, Environment, Tests, Traces, Dependencies), npm menu items or dev
+  server commands; a web project has no Debug/Release choice, Clean, Project Options, Packages or GDB
+  Console, and its build buttons and Execute menu say what they do there (Check Types, Run the dev
+  server, Production Build). A TypeScript project without Vite has no debugger, so no debug buttons,
+  Debug menu, Debug panel or Watches tab; the npm buttons, menu items and the Tests and Dependencies
+  panels appear once the project has a `package.json`. Environment and Traces only show for SvelteKit
+  apps, Routes too. With nothing open, the compile and debug buttons are greyed out, as in Dev-C++.
+- **Toolchain Info** (Tools menu): the programs Kev-C++ uses, where each one is and its version. With
+  a project open, the tools that project uses come first: a web project's list starts with node, its
+  package manager, Vite, the type checker, the language servers and the debugger, and says which
+  packages still need Install Dependencies; gcc, cmake and gdb follow under "Not used by this project".
 - **GTK designer**: GtkBuilder `.ui` files (GTK 4) open in a design view with a live preview of the
   window. Click a widget to select it; the outline lists every object and the property list shows the
   selected one's properties by class, with the values written in the file in bold. Edits can be undone

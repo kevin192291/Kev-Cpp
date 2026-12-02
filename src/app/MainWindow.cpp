@@ -557,18 +557,22 @@ void MainWindow::updateToolbarRows() {
 
 void MainWindow::applyProfile() {
     profile_ = profileFor(session_ ? &session_->project() : nullptr, !folder_.empty());
-    const bool kit = web_.flavor == WebFlavor::SvelteKit;
+    projectTools_ = projectTools(profile_, web_);
+    const ProjectTools& tools = projectTools_;
     for (auto& [id, box] : toolbarGroups_) {
-        const bool shown = toolbarGroupApplies(id, profile_) && toolbarShown(id);
+        const bool shown = toolbarGroupApplies(id, tools) && toolbarShown(id);
         box->set_visible(shown);
         if (auto it = toolbarActions_.find(id); it != toolbarActions_.end())
             it->second->set_state(Glib::Variant<bool>::create(shown));
     }
     // Buttons for the compiler only (a web project has no Debug/Release build and nothing to clean),
-    // and what the build buttons mean in a web project.
-    const bool native = usesNativeTools(profile_), web = profile_ == "web";
+    // npm's only once there's a package.json, and what the build buttons mean in a web project.
+    const bool native = tools.compiler, web = tools.webBuild;
     configDrop_->set_visible(native);
-    serversButton_->set_visible(web && kit); // Running Servers is for SvelteKit projects
+    for (Gtk::Widget* npm :
+         std::initializer_list<Gtk::Widget*>{installButton_, npmPackagesButton_, testsButton_, scriptsButton_})
+        npm->set_visible(tools.packageJson);
+    serversButton_->set_visible(tools.svelteKit); // Running Servers is for SvelteKit projects
     applyingProfile_ = true;
     configDrop_->set_selected(session_ && session_->project().ui.buildConfig == "Release" ? 1 : 0);
     applyingProfile_ = false;
@@ -588,12 +592,19 @@ void MainWindow::applyProfile() {
     updateToolbarRows();
     if (docks_)
         for (const auto& [id, title] : docks_->panels())
-            docks_->setClosed(id, !(panelApplies(id, profile_, kit) && panelShownHere(id)));
+            docks_->setClosed(id, !(panelApplies(id, tools) && panelShownHere(id)));
+    // gdb's console and the Watches tab belong to a debugger the project has.
+    debugPanel_->setGdbConsoleShown(tools.gdb);
+    if (watchesPage_->get_visible() != tools.debugger) {
+        watchesPage_->set_visible(tools.debugger);
+        fitLeftTabs();
+    }
     updateMenus();
 }
 
 void MainWindow::updateMenus() {
-    const bool kit = web_.flavor == WebFlavor::SvelteKit, web = profile_ == "web";
+    const ProjectTools& tools = projectTools_;
+    const bool web = tools.webBuild;
     // The design's Project, Execute and Tools menus hold a section for each case; these are the ones
     // that apply to what's open.
     auto pick = [](const Glib::RefPtr<Gio::Menu>& menu, const std::vector<Glib::RefPtr<Gio::Menu>>& sections) {
@@ -601,15 +612,37 @@ void MainWindow::updateMenus() {
         for (const auto& section : sections) menu->append_section(section);
     };
     std::vector<Glib::RefPtr<Gio::Menu>> project{projectFileSection_};
-    if (usesWebTools(profile_)) project.push_back(projectWebSection_);
+    if (tools.packageJson) project.push_back(projectWebSection_);
     if (session_ && !session_->project().buildFileManaged) project.push_back(projectOwnCMakeSection_);
-    else if (usesNativeTools(profile_)) project.push_back(projectNativeSection_);
-    else project.push_back(projectWebPackagesSection_);
+    else if (tools.compiler) project.push_back(projectNativeSection_);
+    else if (tools.packageJson) project.push_back(projectWebPackagesSection_);
     pick(projectMenu_, project);
     if (web) pick(executeMenu_, {executeWebSection_, executeWebBuildSection_, executeStopSection_});
     else pick(executeMenu_, {executeNativeSection_, executeNativeBuildSection_, executeStopSection_});
-    if (usesWebTools(profile_)) pick(toolsMenu_, {toolsWebSection_, toolsSection_});
+    if (tools.devServer) pick(toolsMenu_, {toolsWebSection_, toolsSection_});
     else pick(toolsMenu_, {toolsSection_});
+
+    // The Debug menu leaves the bar where there's no debugger (plain TypeScript), and comes back
+    // after Execute, where the design has it.
+    auto positionOf = [this](const Glib::RefPtr<Gio::Menu>& submenu) {
+        GMenuModel* bar = G_MENU_MODEL(menubar_->gobj());
+        for (int i = 0; i < g_menu_model_get_n_items(bar); ++i) {
+            GMenuModel* link = g_menu_model_get_item_link(bar, i, G_MENU_LINK_SUBMENU);
+            const bool found = link == G_MENU_MODEL(submenu->gobj());
+            if (link) g_object_unref(link);
+            if (found) return i;
+        }
+        return -1;
+    };
+    if (const int at = positionOf(debugMenu_); at >= 0 && !tools.debugger) {
+        char* label = nullptr;
+        if (g_menu_model_get_item_attribute(G_MENU_MODEL(menubar_->gobj()), at, G_MENU_ATTRIBUTE_LABEL, "s", &label))
+            debugMenuLabel_ = label;
+        g_free(label);
+        menubar_->remove(at);
+    } else if (at < 0 && tools.debugger) {
+        menubar_->insert_submenu(positionOf(executeMenu_) + 1, debugMenuLabel_, debugMenu_);
+    }
 
     // Install Dependencies names the project's package manager where the design says npm.
     const std::string manager = web ? web_.packageManagerName() : std::string("npm");
@@ -636,8 +669,8 @@ void MainWindow::updateMenus() {
     }
 
     // View → Toolbars and Panels list only what can apply (their items hide while the action is off).
-    for (const auto& [id, action] : toolbarActions_) action->set_enabled(toolbarGroupApplies(id, profile_));
-    for (const auto& [id, action] : panelActions_) action->set_enabled(panelApplies(id, profile_, kit));
+    for (const auto& [id, action] : toolbarActions_) action->set_enabled(toolbarGroupApplies(id, tools));
+    for (const auto& [id, action] : panelActions_) action->set_enabled(panelApplies(id, tools));
 }
 
 void MainWindow::setupLeftDock() {
@@ -1886,7 +1919,7 @@ void MainWindow::startBuild(BuildAction action, Task task, std::function<void(bo
     compileLog_->clear();
     compilerPanel_->clear();
     const bool web = session_->project().kind == ProjectKind::WebTs;
-    if (web) refreshWebProject(); // package.json may have changed since the project was opened
+    if (web) recheckWebProject(); // package.json may have changed since the project was opened
     if (commands.empty()) {
         if (web && action != BuildAction::Clean && web_.svelte()) {
             compilerPanel_->setEmptyText("Nothing to check yet: svelte-check isn't installed.");
@@ -2114,6 +2147,7 @@ void MainWindow::updateToolbar() {
     set(Task::Run, builtBy(Task::Run) || (program && programTask_ == Task::Run) || (web && serving),
         project && !building && !program && !debugging);
     set(Task::Debug, builtBy(Task::Debug) || debugging, project && !building && !program);
+    configDrop_->set_sensitive(project);
 
     const auto state = debugger_ ? debugger_->state() : DebugController::State::Finished;
     const bool jsRunning = jsDebugger_ && jsDebugger_->state() == JsDebugger::State::Running;
@@ -2193,7 +2227,7 @@ void MainWindow::startDevServer(bool openBrowserWhenReady) {
 
     // Vite projects run their own Vite; anything else gets the bundled server.
     const bool web = session_ && session_->project().kind == ProjectKind::WebTs;
-    if (web) refreshWebProject();
+    if (web) recheckWebProject();
     const std::string node = app_.toolchain().pathOf("node").string();
     std::vector<std::string> argv;
     DevServer::ReadyParser ready;
@@ -2298,6 +2332,12 @@ void MainWindow::refreshWebProject() {
     if (web_.scripts.empty()) scriptsMenu_->append("No package.json scripts", "win.no-scripts"); // no such action: greyed out
     testsPanel_->setRunners(session_ && session_->project().kind == ProjectKind::WebTs ? testRunners(session_->root())
                                                                                        : std::vector<TestRunner>{});
+    updateServerPage(); // it says which server this project runs: the bundled one, or its Vite
+}
+
+void MainWindow::recheckWebProject() {
+    refreshWebProject();
+    if (projectTools(profile_, web_) != projectTools_) applyProfile();
 }
 
 void MainWindow::installDependencies() {
@@ -2311,7 +2351,7 @@ void MainWindow::installDependencies() {
     runCommands({{web_.installCommand(), session_->root()}},
                 "Installing " + session_->project().name + "'s packages (" + web_.packageManagerName() + " install)",
                 Task::None, [this](bool ok) {
-                    if (ok) refreshWebProject();
+                    if (ok) recheckWebProject();
                 },
                 "Install");
 }
@@ -2633,7 +2673,7 @@ void MainWindow::startDebugging() {
 }
 
 void MainWindow::startJsDebugging() {
-    refreshWebProject();
+    recheckWebProject();
     if (!web_.usesVite()) {
         setStatus("Debugging web code needs a Vite project (SvelteKit, Svelte or Vite); for plain TypeScript use the "
                   "browser's developer tools");
@@ -3793,7 +3833,15 @@ void MainWindow::zoomText(int steps) {
 }
 
 void MainWindow::showToolchainInfo() {
-    ToolchainWindow::create(*this, app_.toolchain())->present();
+    // A web project's own tools (its package manager, Vite, the debugger) are listed with it.
+    std::vector<ToolInfo> own;
+    if (session_ && session_->project().kind == ProjectKind::WebTs) {
+        recheckWebProject();
+        const std::string path = Glib::getenv("PATH");
+        own = webToolchain(web_, session_->root(), toolsDir_, path,
+                           dap::findChrome(app_.settings().getString("/web/chrome"), path));
+    }
+    ToolchainWindow::create(*this, app_.toolchain(), profile_, own)->present();
 }
 
 } // namespace kevc

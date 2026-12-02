@@ -26,7 +26,7 @@ constexpr std::array kTools{
     ToolSpec{"gdb", true, "debugger"},
     ToolSpec{"node", true, "TypeScript dev server and language server"},
     ToolSpec{"clangd", false, "C/C++ IntelliSense"},
-    ToolSpec{"git", false, "CMake FetchContent packages"},
+    ToolSpec{"git", false, "the Project tab's change marks, CMake FetchContent packages"},
     ToolSpec{"ninja", false, "faster CMake builds (falls back to make)"},
 };
 

@@ -345,7 +345,7 @@
                   <object class="GtkBox" id="webGroup_">
                     <property name="spacing">1</property>
                     <child>
-                      <object class="GtkButton">
+                      <object class="GtkButton" id="installButton_">
                         <property name="action-name">win.web-install</property>
                         <property name="icon-name">kevc-workspace</property>
                         <property name="tooltip-text">Install Dependencies (npm install)</property>
@@ -354,7 +354,7 @@
                       </object>
                     </child>
                     <child>
-                      <object class="GtkButton">
+                      <object class="GtkButton" id="npmPackagesButton_">
                         <property name="action-name">win.packages</property>
                         <property name="icon-name">kevc-settings</property>
                         <property name="tooltip-text">Packages: versions, locking and where they come from</property>
@@ -363,7 +363,7 @@
                       </object>
                     </child>
                     <child>
-                      <object class="GtkButton">
+                      <object class="GtkButton" id="testsButton_">
                         <property name="action-name">win.web-tests</property>
                         <property name="icon-name">kevc-bool-variable</property>
                         <property name="tooltip-text">Run Tests (Vitest or Playwright)</property>
@@ -372,7 +372,7 @@
                       </object>
                     </child>
                     <child>
-                      <object class="GtkMenuButton">
+                      <object class="GtkMenuButton" id="scriptsButton_">
                         <property name="icon-name">kevc-terminal</property>
                         <property name="tooltip-text">Run a package.json script</property>
                         <property name="has-frame">false</property>
@@ -1076,7 +1076,7 @@
         </item>
       </section>
     </submenu>
-    <submenu>
+    <submenu id="debugMenu_">
       <attribute name="label" translatable="yes">_Debug</attribute>
       <section>
         <item>

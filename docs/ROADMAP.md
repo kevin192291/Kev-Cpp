@@ -162,9 +162,10 @@ These facts shape the STM32 track.
 
 ## Milestones (each builds, runs and ships on its own)
 
-**Status (2026-11-04):** M0, W1–W5 and G1–G3 are done. G4 (Kev-C++'s own windows in its designer)
+**Status (2026-12-02):** M0, W1–W5 and G1–G3 are done. G4 (Kev-C++'s own windows in its designer)
 has steps 1–4 done (every window, dialog and panel is a design, the main window included); step 5,
-the designer gaps they showed, is next. S1 follows it.
+the designer gaps they showed, is next. S1 follows it. U1 (one project type at a time, fit and
+finish) has step 1 done; its steps 2–4 wait for four decisions listed there.
 
 **Also done along the way** (not milestones):
 - **Versions and updates:** a build's version is its commit's UTC date and time plus its hash. Every
@@ -429,6 +430,67 @@ The toolbar group appears on its own for STM32 projects and can be toggled from 
   shows in the next F10 run, and the tests pass.
 - **Risks:** converting the main window touches docking, focus and key handling, which are checked
   only by driving the app, so it goes last and gets the longest GUI test.
+
+### UI: one project type at a time (U1)
+
+- **Goal (the user, 2026-12-02):** working on one kind of project, never see another kind's toolbar
+  buttons, menus or panels; web projects get web icons; C and C++ never show servers; then fit and
+  finish.
+- **The check:** Kev-C++ was opened in eight states (nothing, a plain folder, C, C++, TypeScript,
+  Vite, Svelte, SvelteKit) and the toolbar, every menu, View → Toolbars/Panels and both docks were
+  captured in each. C and C++ were clean (26 of 26 toolbar buttons work, no web item anywhere). A
+  TypeScript project without Vite showed 11 of 28 buttons that could never work (seven debug buttons
+  with no debugger, four npm buttons with no package.json). With nothing or a plain folder open, the
+  Project and Tools menus mixed npm and dev-server items with the compiler's. Every web project had
+  a GDB Console tab, and Toolchain Info opened on gcc, g++, cmake, make and gdb.
+
+**Step 1, done 2026-12-02: one table decides what shows**
+- `core/ProjectKinds` has `ProjectTools` (compiler, gdb, debugger, webBuild, devServer, packageJson,
+  svelteKit) from `projectTools(profile, web)`. Toolbar groups, the npm buttons, menu sections, the
+  Debug menu, panels, the GDB Console tab and the Watches tab all ask it.
+  `ProjectKindsTest` holds the table, one letter per case.
+- Web projects: no GDB Console. Plain TypeScript: no debug group, Debug menu, Debug panel or Watches
+  tab. No package.json: no npm buttons or menu items, no Tests or Dependencies panel; they appear at
+  the next build, run or install after one exists.
+- Nothing or a plain folder open: no npm or dev-server items; the Debug/Release list is greyed.
+- Toolchain Info lists the open project's tools first and a web project's own (package manager, Vite,
+  type checker, language servers, js-debug, browser).
+- The Dev Server panel named the bundled server for Vite projects until the server first ran (its
+  text was set before package.json was read). Fixed.
+
+**Step 2: web build group and icons** (needs decisions 2, 3 and 4)
+- A designed web build group in `MainWindow.ui` in place of the retitled C++ buttons: Run in Browser,
+  Check Types, Production Build, Run Tests.
+- Icons of their own for those four and for Install Dependencies and Packages, drawn in
+  `data/art/make_icons.py`: today they wear the Dev-C++ compile icons, the Workspace folders and the
+  Boolean-variable cube.
+- The Compiler and Compile Log tabs are named Problems and Output in web projects.
+
+**Step 3: the bottom dock**
+- The split is a fixed 560 px for the editor (`vpaned_`), which leaves the dock 130 px in an 800 px
+  window. Give it 30% of the height, 200 px at least, and remember the height the user sets.
+- When the tabs don't fit, drop labels to icons from the right as the left dock does (`fitLeftTabs`),
+  with no scroll arrows. At 1280 px a SvelteKit project shows 6 of its 10 tabs.
+- Web projects open seven tabs: Environment, Traces and Dependencies start closed.
+- The ⋮ button only on the selected tab.
+
+**Step 4: fit-and-finish list**
+- "1 errors" in the status bar; Ln/Col and a project chip ("C++ · CMake · Debug") there.
+- Ticks on View → Project Panel, Bottom Panel, Right Panel.
+- New Project and Open Folder buttons on the Welcome tab.
+- "C and C++" and "Web" headings in the New Project dialog; library icons drawn like the logos.
+- Boilerplate menu: the project's languages first, the rest under Other Languages.
+- The Compiler panel's hint still says "See the Compile Log" in web projects (goes with step 2's
+  names).
+
+**Decisions waiting for the user**
+1. Nothing or a plain folder open: show only File and Edit (and hide Execute and Debug) or keep the
+   Dev-C++ look with build and debug buttons greyed. Today: greyed (`kNoProjectLooksNative` in
+   `ProjectKinds.cpp` is the switch).
+2. Web toolbar: four build buttons with Check & Run left to the Execute menu and the separate Dev
+   Server button folded into Run, or all six as now.
+3. The Debug button in web projects: the green bug, or the Dev-C++ purple tick everywhere.
+4. Web icons: drawn in `make_icons.py` from the drafts, or a new row the user adds to the sprite sheet.
 
 ### C/C++ pro
 

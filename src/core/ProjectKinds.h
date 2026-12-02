@@ -1,8 +1,13 @@
 #pragma once
 
 #include "core/Project.h"
+#include "core/Toolchain.h"
+#include "core/WebProject.h"
 
+#include <filesystem>
+#include <optional>
 #include <string>
+#include <vector>
 
 namespace kevc {
 
@@ -24,15 +29,46 @@ const KindTraits& traitsOf(ProjectKind kind);
 // folder), or the project kind's profile ("cpp", "c", "web").
 std::string profileFor(const Project* project, bool folderOpen);
 
-// What only some projects use. C and C++ projects have no use for the web things (dev server,
-// npm, tests, traces), web projects none for the compiler's (Debug/Release, Clean, compiler options,
-// packages); Environment and Traces are about SvelteKit. Whatever doesn't apply to what's open is
-// hidden (toolbar groups and buttons, panels, menu items) and left out of View → Toolbars and
-// Panels. With nothing or a plain folder open, everything applies.
-bool usesNativeTools(const std::string& profile); // C/C++ only: not "web"
-bool usesWebTools(const std::string& profile);    // web only: not "cpp" or "c"
-bool toolbarGroupApplies(const std::string& group, const std::string& profile);
-bool panelApplies(const std::string& panel, const std::string& profile, bool svelteKit);
+// Which tools what's open uses. Everything that shows for some projects only asks this: toolbar
+// groups and buttons, menu sections, panels, the Debug panel's GDB Console, the Watches tab. So a C
+// or C++ project never shows web things (dev server, npm, tests, traces), a web project never the
+// compiler's or gdb's (Debug/Release, Clean, compiler options, the GDB Console), and a project
+// shows nothing for a tool it can't use: plain TypeScript has no debugger (js-debug launches Vite),
+// and npm's commands wait for a package.json. What doesn't apply is hidden, not greyed out, and
+// left out of View → Toolbars and Panels.
+struct ProjectTools {
+    bool compiler = false;    // gcc/g++ through CMake or Make: Compile, Clean, Debug/Release, Project Options
+    bool gdb = false;         // the Debug panel's GDB Console
+    bool debugger = false;    // gdb, or js-debug in a web project that uses Vite
+    bool webBuild = false;    // Check Types, Run in the browser, Production Build
+    bool devServer = false;   // the bundled dev server, or the project's Vite
+    bool packageJson = false; // Install Dependencies, Packages, Run Tests, Scripts
+    bool svelteKit = false;   // Environment, Traces, Routes, Running Servers
+
+    bool builds() const { return compiler || webBuild; }
+    bool operator==(const ProjectTools&) const = default;
+};
+
+// `profile` is profileFor()'s; `web` only matters for the "web" profile. With nothing or a plain
+// folder open the window keeps Dev-C++'s look, its compiler and debugger buttons greyed out, and
+// shows nothing of the web's: no dev server, no npm.
+ProjectTools projectTools(const std::string& profile, const WebProject& web);
+
+bool toolbarGroupApplies(const std::string& group, const ProjectTools& tools);
+bool panelApplies(const std::string& panel, const ProjectTools& tools);
+
+// Tools → Toolchain Info lists the open project's tools first, the rest under "Not used by this
+// project". Whether projects of `profile` use one of Toolchain's programs ("g++", "node", …); with
+// nothing or a plain folder open, all of them.
+bool toolchainToolUsed(const std::string& tool, const std::string& profile);
+
+// A web project's own tools, for Toolchain Info: its package manager, and the Node programs that
+// check, serve and debug it. Each says whose it is (the project's node_modules, or the copy that
+// comes with Kev-C++ in `toolsDir`) and the version its package.json states. `browser` is the
+// Chromium-based browser js-debug would use (dap::findChrome), if there is one.
+std::vector<ToolInfo> webToolchain(const WebProject& web, const std::filesystem::path& root,
+                                   const std::filesystem::path& toolsDir, const std::string& pathList,
+                                   const std::optional<std::filesystem::path>& browser);
 
 // Toolbar groups and panels are Auto (the profile's default), Shown or Hidden, set per profile in
 // settings under /toolbars/<group>/<profile> and /panels/<id>/<profile>.

@@ -22,6 +22,7 @@ add_executable(kevc_tests
   PackagesTest.cpp
   ProjectSessionTest.cpp
   ProcessTreeTest.cpp
+  ProjectKindsTest.cpp
   ProjectStateTest.cpp
   QuickFixTest.cpp
   RecentProjectsTest.cpp
