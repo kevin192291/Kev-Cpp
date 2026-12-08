@@ -10,6 +10,7 @@
 @define-color kevc_fg #e6ebed;
 @define-color kevc_dim #a3b1b7;
 @define-color kevc_hover #5a6b74;
+@define-color kevc_stripe #43515a;  /* every other row of the Project tab */
 @define-color kevc_accent #3d6e94;  /* selection */
 
 window.background {
@@ -296,6 +297,21 @@ scrollbar slider:hover {
   min-width: 24px;
   min-height: 24px;
   padding: 2px;
+}
+
+/* The Project tab's rows (the tree and its search results) take turns at a darker shade, so a name
+   and the git mark at the far right of its row line up by eye. Hover and selection still win. */
+listview.kevc-project-list > row.kevc-row-odd,
+list > row.kevc-row-odd {
+  background-color: @kevc_stripe;
+}
+listview.kevc-project-list > row.kevc-row-odd:hover,
+list > row.kevc-row-odd:hover {
+  background-color: @kevc_hover;
+}
+listview.kevc-project-list > row.kevc-row-odd:selected,
+list > row.kevc-row-odd:selected {
+  background-color: @kevc_accent;
 }
 
 /* Project tab drag and drop: the row a file would land on (a folder, or a file in that folder), and

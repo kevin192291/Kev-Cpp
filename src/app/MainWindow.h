@@ -139,10 +139,14 @@ private:
     void showWelcome();
     void refreshWelcome();
     void rememberFolder(const std::filesystem::path& root);
-    // The Project tab's git icons: files with changes git hasn't committed.
+    // The Project tab's git marks: pushed, committed but not pushed, new, changed.
+    struct GitLook;           // one refresh's answers so far
     void watchGit();          // after opening a folder: find its repository, watch its index
     void refreshGitStatus();  // soon (bursts of requests make one run)
-    void runGitStatus();
+    void runGitStatus();      // git status, then the tracked files, then what isn't pushed
+    void askGitTracked(std::shared_ptr<GitLook> look);
+    void askGitUnpushed(std::shared_ptr<GitLook> look, bool remotesKnown);
+    void finishGitStatus(std::shared_ptr<GitLook> look, bool ok);
     void addSystemPackage(const std::string& module);
     // Links SFML the way this computer's SFML needs (sfml::packagesFor), with the components the
     // project already uses plus `components`. What changed, for the status line; empty if nothing.

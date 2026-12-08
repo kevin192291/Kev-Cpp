@@ -179,6 +179,17 @@ private:
     sigc::connection loading_, changed_;
 };
 
+// Every other row a darker shade. The class goes on the list's own row widget (the CSS "row" that
+// holds the item's child), so the hover and selection colours, which are that widget's too, still win.
+void stripe(Gtk::ListItem& item) {
+    Gtk::Widget* child = item.get_child();
+    Gtk::Widget* row = child ? child->get_parent() : nullptr;
+    if (!row) return;
+    const guint position = item.get_position();
+    if (position != GTK_INVALID_LIST_POSITION && position % 2) row->add_css_class("kevc-row-odd");
+    else row->remove_css_class("kevc-row-odd");
+}
+
 } // namespace
 
 ProjectTree::ProjectTree(BaseObjectType* object, const Glib::RefPtr<Gtk::Builder>& builder)
@@ -272,8 +283,10 @@ void ProjectTree::onSetupItem(const Glib::RefPtr<Gtk::ListItem>& item) {
     auto* label = Gtk::make_managed<Gtk::Label>();
     label->set_xalign(0.0f);
     label->set_ellipsize(Pango::EllipsizeMode::END);
+    label->set_hexpand(true); // pushes git's mark to the right end of the row
     box->append(*label);
-    auto* git = Gtk::make_managed<Gtk::Image>(); // uncommitted changes (see setGitChanges)
+    auto* git = Gtk::make_managed<Gtk::Image>(); // see setGitMarks
+    git->set_margin_end(4);
     git->set_visible(false);
     box->append(*git);
     auto* expander = Gtk::make_managed<Gtk::TreeExpander>();
@@ -282,6 +295,10 @@ void ProjectTree::onSetupItem(const Glib::RefPtr<Gtk::ListItem>& item) {
     item->set_child(*expander);
     rowItems_[expander] = item.get();
     setupDrag(*expander, item.get());
+    // Rows take turns at a darker shade. A row's place changes without a new bind when a folder
+    // above it opens or closes, so its position is watched for as long as the row exists.
+    Gtk::ListItem* li = item.get();
+    item->property_position().signal_changed().connect([li] { stripe(*li); });
 }
 
 void ProjectTree::onBindItem(const Glib::RefPtr<Gtk::ListItem>& item) {
@@ -296,6 +313,7 @@ void ProjectTree::onBindItem(const Glib::RefPtr<Gtk::ListItem>& item) {
     auto* label = dynamic_cast<Gtk::Label*>(image->get_next_sibling());
     auto* git = dynamic_cast<Gtk::Image*>(label->get_next_sibling());
     label->set_text(info->get_display_name());
+    stripe(*item);
     onUnbindItem(item);
     BoundRow bound{pathOf(info->gobj()), info->get_file_type() == Gio::FileType::DIRECTORY, git};
     showGitState(bound);
@@ -320,31 +338,20 @@ void ProjectTree::onUnbindItem(const Glib::RefPtr<Gtk::ListItem>& item) {
     bound_.erase(item.get());
 }
 
-void ProjectTree::setGitChanges(std::map<std::string, git::FileState> files, std::set<std::string> folders) {
-    if (files == gitFiles_ && folders == gitFolders_) return;
-    gitFiles_ = std::move(files);
-    gitFolders_ = std::move(folders);
+void ProjectTree::setGitMarks(git::Marks marks) {
+    if (marks == gitMarks_) return;
+    gitMarks_ = std::move(marks);
     for (const auto& [item, row] : bound_) showGitState(row);
 }
 
 void ProjectTree::showGitState(const BoundRow& row) const {
-    const char* icon = nullptr;
-    const char* tip = nullptr;
-    if (row.folder) {
-        if (gitFolders_.count(row.path)) icon = "kevc-git-modified", tip = "Holds changes that aren't committed";
-    } else if (auto it = gitFiles_.find(row.path); it != gitFiles_.end()) {
-        switch (it->second) {
-        case git::FileState::Modified: icon = "kevc-git-modified", tip = "Changed since the last commit"; break;
-        case git::FileState::Added: icon = "kevc-git-added", tip = "New, staged for the next commit"; break;
-        case git::FileState::Untracked: icon = "kevc-git-added", tip = "New: not in git yet"; break;
-        case git::FileState::Conflicted: icon = "kevc-git-conflict", tip = "Has merge conflicts"; break;
-        case git::FileState::Deleted: break; // not in the tree
-        }
-    }
+    const auto it = gitMarks_.find(row.path);
+    const git::Mark mark = it == gitMarks_.end() ? git::Mark::None : it->second;
+    const char* icon = git::markIcon(mark);
     row.git->set_visible(icon != nullptr);
     if (icon) {
         row.git->set_from_icon_name(icon);
-        row.git->set_tooltip_text(tip);
+        row.git->set_tooltip_text(git::markTooltip(mark, row.folder));
     }
 }
 
@@ -434,6 +441,7 @@ void ProjectTree::showResults() {
         auto* row = Gtk::make_managed<Gtk::ListBoxRow>();
         row->set_child(*box);
         row->set_tooltip_text(match.path);
+        if (resultPaths_.size() % 2) row->add_css_class("kevc-row-odd");
         results_->append(*row);
         resultPaths_[row] = match.path;
     }

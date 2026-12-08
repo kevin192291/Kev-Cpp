@@ -101,10 +101,13 @@ replaces the program, its bundled tools and the menu entry, and installs any mis
   Right**, **Close All to the Left** and **Close All** (also File → Close All, Ctrl+Shift+W). The tab
   you right-click becomes the current one. Files with unsaved changes are named in one question
   before any of them close (Cancel, Discard, or Save them).
-- **git status in the Project tab**: a file with changes that aren't committed has an amber dot
-  after its name (a green plus if it's new, a red ! for a merge conflict), and so does each folder
-  holding one. They update when you save, and when you commit or stage in any terminal. Kev-C++ only
-  shows this; you commit and push with git yourself.
+- **git status in the Project tab**: in a git repository each file has a mark at the right end of
+  its row: a green check when it's committed and pushed, a purple up arrow when it's committed but
+  not pushed yet, a pencil when it's changed since the last commit, a yellow star when it's new and
+  not committed (a red ! for a merge conflict). A folder shows the most pressing mark of what it
+  holds; ignored files and folders have none. The marks update when you save, and when you commit,
+  stage or push in any terminal. Kev-C++ only shows this; you commit and push with git yourself.
+  Rows take turns at a darker shade, with or without git.
 - **Welcome tab**: New Project and Open Project or Folder buttons above the projects and folders you
   opened lately, with the main keys beside them (the open project's own: F9 reads "check types" in a
   web project). Click a folder to open it, and click its pin to keep it in the Pinned list at the top. The tab comes

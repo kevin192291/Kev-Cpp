@@ -152,7 +152,7 @@ Watch and the web group) keep the icons from `icon-sprite-sheet.png`, as do the 
 | `terminal` | Terminal and GDB Console tabs | Drawn |
 | `exec-arrow` | Current line while debugging | Drawn: green arrow |
 | `pinned`, `unpinned` | Welcome tab: pinned and not pinned projects | Drawn: red pushpin, and the same in light grey |
-| `git-modified`, `git-added`, `git-conflict` | Project tab: uncommitted changes, new files, merge conflicts | Drawn: amber dot, green plus, red ! (half-size badges) |
+| `git-pushed`, `git-unpushed`, `git-edited`, `git-new`, `git-conflict` | Project tab: committed and pushed, committed but not pushed, changed, new, merge conflicts | Drawn: green tick, purple up arrow, blue pencil, yellow star, red ! badge |
 | `ts-file`, `js-file` | TypeScript and JavaScript files | The C++ page relabelled |
 | `svelte-file` | Svelte components (`.svelte`), the Routes tab | The C++ page relabelled "SV" in Svelte orange |
 | `shared-library` | New Project: C++ Shared Library | The C++ logo with two Settings gears (gears as on the Windows DLL icon) |

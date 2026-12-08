@@ -278,17 +278,55 @@ def draw_lightbulb():
     return img
 
 
-def draw_git_badge(fill, mark=None):
-    """A round badge for the Project tab's git states: half the icon's size, so it reads as a dot."""
+def draw_conflict():
+    """A red badge with an exclamation mark: the Project tab's files with merge conflicts."""
     img, d = canvas()
-    box = (30, 30, 98, 98)
-    d.ellipse(box, fill=fill, outline=OUTLINE, width=8)
-    if mark == "plus":
-        d.rectangle((58, 44, 70, 84), fill=(255, 255, 255, 255))
-        d.rectangle((44, 58, 84, 70), fill=(255, 255, 255, 255))
-    elif mark == "bang":
-        d.rounded_rectangle((58, 42, 70, 70), radius=4, fill=(255, 255, 255, 255))
-        d.ellipse((57, 75, 71, 89), fill=(255, 255, 255, 255))
+    d.ellipse((8, 8, 120, 120), fill=(214, 40, 40, 255), outline=OUTLINE, width=8)
+    d.rounded_rectangle((55, 26, 73, 76), radius=5, fill=(255, 255, 255, 255))
+    d.ellipse((54, 84, 74, 104), fill=(255, 255, 255, 255))
+    return img
+
+
+def draw_star():
+    """A yellow five-pointed star: the Project tab's new files, not committed yet."""
+    img, d = canvas()
+    cx, cy, outer, inner = 64, 68, 60, 25
+    points = []
+    for i in range(10):
+        r = outer if i % 2 == 0 else inner
+        a = math.radians(-90 + 36 * i)
+        points.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    outlined(d, points, (250, 204, 20, 255))
+    d.polygon([(cx, cy), points[0], points[1], points[2], points[3], points[4]], fill=(252, 224, 90, 255))  # lit
+    d.polygon([(cx, cy), points[4], points[5], points[6]], fill=(228, 172, 0, 255))                       # shaded
+    return img
+
+
+def draw_pencil():
+    """A blue pencil writing towards the lower left: the Project tab's changed files."""
+    img, d = canvas()
+    tip, h = (12, 116), 17
+    u, n = (0.7071, -0.7071), (0.7071, 0.7071)  # along the pencil, across it
+
+    def at(t, s):
+        return (tip[0] + t * u[0] + s * n[0], tip[1] + t * u[1] + s * n[1])
+
+    outlined(d, [at(0, 0), at(30, -h), at(128, -h), at(128, h), at(30, h)], (52, 120, 220, 255))
+    d.polygon([at(30, -h), at(98, -h), at(98, -h / 3), at(30, -h / 3)], fill=(120, 172, 250, 255))  # lit side
+    d.polygon([at(0, 0), at(30, -h), at(30, h)], fill=(240, 204, 156, 255))                         # wood
+    d.polygon([at(0, 0), at(12, -h * 12 / 30), at(12, h * 12 / 30)], fill=OUTLINE)                  # lead
+    d.polygon([at(98, -h), at(110, -h), at(110, h), at(98, h)], fill=(196, 200, 210, 255))          # band
+    d.polygon([at(110, -h), at(128, -h), at(128, h), at(110, h)], fill=(240, 130, 150, 255))        # eraser
+    for t in (30, 98, 110):
+        d.line([at(t, -h), at(t, h)], fill=OUTLINE, width=4)
+    return img
+
+
+def draw_up_arrow():
+    """A purple arrow pointing up: the Project tab's files committed but not pushed yet."""
+    img, d = canvas()
+    outlined(d, [(45, 115), (83, 115), (83, 69), (109, 69), (64, 13), (19, 69), (45, 69)], (150, 96, 222, 255))
+    d.line([(53, 107), (53, 64)], fill=(206, 178, 255, 255), width=5)
     return img
 
 
@@ -399,9 +437,11 @@ def build(sheet):
     pin = draw_pin()
     icons["pinned"] = square(pin, min_side=0)
     icons["unpinned"] = square(greyed(pin), min_side=0)
-    icons["git-modified"] = square(draw_git_badge((236, 168, 20, 255)), min_side=0)
-    icons["git-added"] = square(draw_git_badge((46, 170, 70, 255), "plus"), min_side=0)
-    icons["git-conflict"] = square(draw_git_badge((214, 40, 40, 255), "bang"), min_side=0)
+    icons["git-pushed"] = square(draw_check(), min_side=0)       # committed and pushed
+    icons["git-unpushed"] = square(draw_up_arrow(), min_side=0)  # committed, not pushed yet
+    icons["git-edited"] = square(draw_pencil(), min_side=0)      # changed since the last commit
+    icons["git-new"] = square(draw_star(), min_side=0)           # new, not committed yet
+    icons["git-conflict"] = square(draw_conflict(), min_side=0)  # merge conflicts
 
     cpp = get("cpp-file")
     icons["ts-file"] = square(relabel(cpp, "TS", (32, 80, 210, 255), (16, 32, 96, 255)))

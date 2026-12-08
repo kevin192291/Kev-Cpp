@@ -74,6 +74,8 @@ set(KEVC_RESOURCE_C)
 foreach(bundle kevcpp kevcpp-ui-icons)
   set(xml ${CMAKE_SOURCE_DIR}/data/${bundle}.gresource.xml)
   set(out ${CMAKE_BINARY_DIR}/${bundle}-resources.c)
+  # The file list is read here, so a changed list (icons added or removed) must configure again.
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${xml})
   execute_process(
     COMMAND ${GLIB_COMPILE_RESOURCES} --generate-dependencies ${xml}
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/data

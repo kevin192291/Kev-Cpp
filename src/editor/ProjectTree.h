@@ -50,9 +50,9 @@ public:
         return move_;
     }
 
-    // Files with changes git hasn't committed (absolute paths as the tree spells them), and the
-    // folders that hold one: each gets an icon after its name. Empty for a folder outside git.
-    void setGitChanges(std::map<std::string, git::FileState> files, std::set<std::string> folders);
+    // git's mark for each file and folder (absolute paths as the tree spells them), shown at the
+    // right end of its row: pushed, not pushed, new, changed. Empty for a folder outside git.
+    void setGitMarks(git::Marks marks);
 
 protected:
     void on_search_changed() override { onSearchChanged(); }
@@ -110,8 +110,7 @@ private:
     std::map<Gtk::Widget*, Gtk::ListItem*> rowItems_; // each row widget's list item, for right-clicks
 
     std::map<Gtk::ListItem*, BoundRow> bound_; // the rows on screen, to update when git's view changes
-    std::map<std::string, git::FileState> gitFiles_;
-    std::set<std::string> gitFolders_;
+    git::Marks gitMarks_;
 
     Gtk::PopoverMenu menu_; // shows the design's contextMenu_
     Glib::RefPtr<Gio::SimpleActionGroup> actions_;

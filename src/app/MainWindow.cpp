@@ -1777,7 +1777,7 @@ void MainWindow::watchGit() {
     gitSoon_.disconnect();
     if (gitMonitor_) gitMonitor_->cancel();
     gitMonitor_.reset();
-    projectTree_->setGitChanges({}, {});
+    projectTree_->setGitMarks({});
     if (folder_.empty()) return;
     const fs::path root = folder_;
     captureOutput(git::topLevelCommand(), root,
@@ -1817,6 +1817,13 @@ void MainWindow::refreshGitStatus() {
                                               300);
 }
 
+struct MainWindow::GitLook {
+    fs::path root, top;
+    git::Status status;
+    std::vector<std::string> tracked;
+    git::Unpushed unpushed;
+};
+
 void MainWindow::runGitStatus() {
     if (gitTopLevel_.empty()) return;
     if (gitRunning_) {
@@ -1824,35 +1831,78 @@ void MainWindow::runGitStatus() {
         return;
     }
     gitRunning_ = true;
-    const fs::path root = folder_, top = gitTopLevel_;
-    captureOutput(git::statusCommand(), root,
-                  [this, root, top](std::string out, int status) {
-                      gitRunning_ = false;
-                      if (root != folder_) return;
-                      if (status == 0) {
-                          // git names files from the work tree's top; the tree spells them from root.
-                          std::error_code ec;
-                          const fs::path base = fs::weakly_canonical(root, ec);
-                          auto inTree = [&](const std::string& rel) -> std::optional<std::string> {
-                              const fs::path fromRoot = (top / rel).lexically_relative(base);
-                              if (fromRoot.empty() || *fromRoot.begin() == "..") return std::nullopt;
-                              return (root / fromRoot).string();
-                          };
-                          const git::Changes changes = git::parseStatus(out);
-                          std::map<std::string, git::FileState> files;
-                          std::set<std::string> folders;
-                          for (const auto& [rel, state] : changes)
-                              if (auto path = inTree(rel)) files[*path] = state;
-                          for (const auto& rel : git::changedFolders(changes))
-                              if (auto path = inTree(rel)) folders.insert(*path);
-                          projectTree_->setGitChanges(std::move(files), std::move(folders));
-                      }
-                      if (gitAgain_) {
-                          gitAgain_ = false;
-                          refreshGitStatus();
-                      }
+    auto look = std::make_shared<GitLook>();
+    look->root = folder_;
+    look->top = gitTopLevel_;
+    captureOutput(git::statusCommand(), look->root,
+                  [this, look](std::string out, int status) {
+                      if (look->root != folder_ || status != 0) return finishGitStatus(look, false);
+                      look->status = git::parseStatus(out);
+                      askGitTracked(look);
                   },
                   lifetime_);
+}
+
+void MainWindow::askGitTracked(std::shared_ptr<GitLook> look) {
+    captureOutput(git::trackedCommand(), look->root,
+                  [this, look](std::string out, int status) {
+                      if (look->root != folder_ || status != 0) return finishGitStatus(look, false);
+                      look->tracked = git::parseNames(out);
+                      askGitUnpushed(look, false);
+                  },
+                  lifetime_);
+}
+
+void MainWindow::askGitUnpushed(std::shared_ptr<GitLook> look, bool remotesKnown) {
+    const git::UnpushedQuery query = git::unpushedQuery(look->status.branch);
+    if (query == git::UnpushedQuery::None) {
+        look->unpushed.everything = !look->status.branch.hasCommits;
+        return finishGitStatus(look, true);
+    }
+    if (query == git::UnpushedQuery::RemotesFirst && !remotesKnown) {
+        // A branch with no upstream: commits on any remote branch count as pushed, so first ask
+        // whether there are remote branches at all (without any, git log would walk all history).
+        captureOutput(git::remotesCommand(), look->root,
+                      [this, look](std::string out, int status) {
+                          if (look->root != folder_) return finishGitStatus(look, false);
+                          if (status != 0 || out.empty()) {
+                              look->unpushed.everything = true;
+                              return finishGitStatus(look, true);
+                          }
+                          askGitUnpushed(look, true);
+                      },
+                      lifetime_);
+        return;
+    }
+    captureOutput(git::unpushedCommand(), look->root,
+                  [this, look](std::string out, int status) {
+                      if (look->root != folder_) return finishGitStatus(look, false);
+                      if (status != 0) look->unpushed.everything = true; // no green check it can't vouch for
+                      else
+                          for (auto& file : git::parseNames(out)) look->unpushed.files.insert(std::move(file));
+                      finishGitStatus(look, true);
+                  },
+                  lifetime_);
+}
+
+void MainWindow::finishGitStatus(std::shared_ptr<GitLook> look, bool ok) {
+    gitRunning_ = false;
+    if (ok && look->root == folder_) {
+        // git names files from the work tree's top; the tree spells them from the open folder.
+        std::error_code ec;
+        const fs::path inTop = fs::weakly_canonical(look->root, ec).lexically_relative(look->top);
+        if (!inTop.empty() && *inTop.begin() != "..") {
+            const std::string folder = inTop == "." ? std::string() : inTop.generic_string();
+            git::Marks marks;
+            for (auto& [rel, mark] : git::marks(look->status, look->tracked, look->unpushed, folder))
+                marks.emplace((look->root / rel).string(), mark);
+            projectTree_->setGitMarks(std::move(marks));
+        }
+    }
+    if (gitAgain_) {
+        gitAgain_ = false;
+        refreshGitStatus();
+    }
 }
 
 void MainWindow::forwardToEditor(const char* action) {

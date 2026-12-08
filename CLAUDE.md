@@ -8,7 +8,7 @@ The project is called Kev-C++ (Kev-Cpp in file and repo names), never Dev-K++.
 ## Build & test
 
 ```sh
-cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build   # 347 tests
+cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build   # 349 tests
 ./install.sh    # Release build in build/release → ~/.local, updates the copy in the applications menu
 ```
 
@@ -34,8 +34,8 @@ verified by driving the real app (see "GUI testing").
   `Breakpoints` (the breakpoint kinds, their saved form, gdb dprintf and js-debug logpoint messages,
   JavaScript watch traps), `ProcessTree` (a process's descendants from /proc),
   `Icons` (which kevc-* icon a file, LSP symbol/completion kind or gdb type gets), `RecentProjects`
-  (the Welcome tab's recent and pinned folders, in settings under /recent), `GitStatus` (`git status
-  --porcelain -z` → which files have uncommitted changes, for the Project tab), `Settings`
+  (the Welcome tab's recent and pinned folders, in settings under /recent), `GitStatus` (`git status`,
+  `ls-files` and `log HEAD --not --remotes` → each file's and folder's mark in the Project tab), `Settings`
   (`~/.config/kev-cpp/settings.json`), `ToolLocator` (PATH, node_modules/.bin, `/opt/st/stm32cube*`),
   `ProjectKinds` (per-kind traits, `ProjectTools`: which tools what's open uses and so what shows, toolbar/panel
   visibility per profile, Toolchain Info's list for a project), `WebProject` (package.json
@@ -584,11 +584,21 @@ verified by driving the real app (see "GUI testing").
   Boilerplate's tree included, before parenting it to the text view). Measuring: perf is unavailable
   (perf_event_paranoid 4) and there's no valgrind; an LD_PRELOAD sampler (a timer signal on the main
   thread + backtrace(), symbolized with pyelftools) worked; poll for the mapped window with python-xlib.
-- **git in the Project tab** is read-only: `watchGit()` (on every folder open) asks git for the work tree
-  and .git folder, watches .git for index/HEAD rewrites (a commit or add in any terminal), and
+- **git in the Project tab** is read-only, and the user wants no other git features (they use a
+  terminal). Marks at the right end of each row (`git::Mark`): green check = committed and pushed,
+  purple up arrow = committed, not pushed (the user asked for the other three; this state was ours),
+  pencil = changed, yellow star = new (staged or not), red ! = conflict; a folder shows the most
+  pressing mark inside it, ignored files none. "Pushed" means on any remote-tracking branch: an
+  upstream with `branch.ab +0` asks nothing more, otherwise `git log HEAD --not --remotes` names the
+  files of unpushed commits (a repository without remote branches has nothing pushed, and isn't
+  walked). A refresh is `git status --porcelain=v2 --branch`, `git ls-files` (tracked = not ignored),
+  then that, chained (`GitLook`). `watchGit()` (on every folder open) asks git for the work tree and
+  .git folder, watches .git for index/HEAD rewrites (a commit or add in any terminal), and
   `refreshGitStatus()` also runs after saves, source syncs, window activation and every 5 s while the
-  window is active. One `git status` at a time; paths are mapped from the work tree's top to the
-  tree's spelling of the project root.
+  window is active (a push only shows that way: remote refs aren't watched). One refresh at a time;
+  paths are mapped from the work tree's top to the tree's spelling of the project root. Rows are
+  striped always (`kevc-row-odd` on the list's own row widget, the item child's parent, kept up to
+  date from the list item's `position`, which changes without a rebind when a folder above opens).
 - **Signals**: SIGTERM, SIGINT and SIGHUP close the window as its close button does, without asking
   about unsaved files, so every child process is stopped. js-debug starts its watchdog in a session
   of its own under Vite; while it lived Vite waited for its debugger and never exited, which is why
