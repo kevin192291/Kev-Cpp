@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A chevron pointing up ("^"): the closed-down bottom dock's open button. A filled outline, since
+     GTK recolours symbolic icons by their fill. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <path d="M 2 10.5 L 8 4.5 L 14 10.5 L 12.586 11.914 L 8 7.328 L 3.414 11.914 Z" fill="#2e3436"/>
+</svg>

@@ -391,9 +391,9 @@ void MainWindow::buildActions() {
     add_action("boilerplate-save", [this] { saveSelectionAsBoilerplate(); });
     add_action("boilerplate-folder", [this] { openBoilerplateFolder(); });
     // View
-    // View → Project Panel, Bottom Panel and Right Panel are ticked while the dock shows. A dock
-    // also shows and hides itself (a panel dragged to the empty right dock, a build bringing the
-    // Compiler tab up), so the tick follows the dock, and an empty dock's item is greyed out.
+    // View → Project Panel and Right Panel are ticked while the dock shows. A dock also shows and
+    // hides itself (a panel dragged to the empty right dock), so the tick follows the dock, and an
+    // empty dock's item is greyed out. (Bottom Panel is setupBottomDock's.)
     auto dockToggle = [this](const char* name, Gtk::Notebook* dock) {
         auto action = add_action_bool(name, [dock] { dock->set_visible(!dock->get_visible()); }, dock->get_visible());
         auto follow = [action, dock] {
@@ -407,7 +407,6 @@ void MainWindow::buildActions() {
         follow();
     };
     dockToggle("toggle-left-dock", leftDock_);
-    dockToggle("toggle-bottom-dock", bottomDock_);
     dockToggle("toggle-right-dock", rightDock_);
     add_action("reset-panels", [this] {
         docks_->resetLayout();
@@ -921,6 +920,19 @@ void MainWindow::setupBottomDock() {
     docks_->add("traces", "Traces", *tracesPanel_, "kevc-call-stack");
     docks_->add("deps", "Dependencies", *depsPanel_, "kevc-web-packages");
     docks_->acceptFloatingDrops(*root_);
+    // View → Bottom Panel and the X at the end of the dock's tabs (bottomDockToggle_, which becomes
+    // a chevron) close the dock down to its tabs and open it again. Ticked while it's open; a build
+    // or a run bringing its panel up opens it too, and the tick follows.
+    auto bottomToggle = add_action_bool("toggle-bottom-dock", [this] { toggleBottomDock(); }, true);
+    auto followBottom = [this, bottomToggle] {
+        bottomToggle->set_state(Glib::Variant<bool>::create(bottomDock_->get_visible() && !docks_->bottomCollapsed()));
+        bottomToggle->set_enabled(bottomDock_->get_n_pages() > 0);
+    };
+    bottomDock_->property_visible().signal_changed().connect(followBottom);
+    bottomDock_->signal_page_added().connect([followBottom](Gtk::Widget*, guint) { followBottom(); });
+    docks_->signalBottomCollapsedChanged().connect([followBottom](bool) { followBottom(); });
+    dockToggles_.push_back(followBottom);
+    followBottom();
     docks_->signalClosedChanged().connect([this](const std::string& id, bool closed, bool byUser) {
         if (byUser) setPanelShownHere(id, !closed);
         for (const auto* actions : {&panelActions_, &webPanelActions_})
@@ -2026,6 +2038,18 @@ BuildTools MainWindow::buildTools() const {
 
 void MainWindow::showBottomPage(Gtk::Widget& page) {
     docks_->show(page);
+}
+
+void MainWindow::toggleBottomDock() {
+    if (!bottomDock_->get_visible()) return; // no panels in it
+    const bool collapse = !docks_->bottomCollapsed();
+    // Typing in a panel that closes goes on in the editor, not nowhere. (Chosen from the View menu,
+    // the focus is already the menu bar's: GTK leaves it there after any menu choice.)
+    Gtk::Widget* focus = get_focus();
+    const bool focusInDock = focus && focus->is_ancestor(*bottomDock_);
+    docks_->setBottomCollapsed(collapse);
+    if (collapse && focusInDock)
+        if (EditorTab* tab = currentEditor()) tab->focusEditor();
 }
 
 void MainWindow::appendLog(const std::string& text, const Glib::ustring& tag) {

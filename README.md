@@ -198,9 +198,11 @@ replaces the program, its bundled tools and the menu entry, and installs any mis
 - **Movable panels**: every bottom panel can be docked at the bottom, docked on the right, or opened in
   its own window. Drag its tab, or use the ⋮ menu on the selected tab (a right-click on any tab opens
   the same menu). Closing a panel window docks its panels back at the bottom. The bottom dock takes
-  30% of the window's height until you drag its top edge; that height is kept. When a dock is too
-  narrow for its tabs' names, names go from the right and the icons stay (hover one for its name).
-  The layout is remembered (`~/.config/kev-cpp/layout.json`); View → Reset Panel Layout puts
+  30% of the window's height until you drag its top edge; that height is kept. The X at the right
+  end of its tabs (or View → Bottom Panel) closes it down to its row of tabs; the ^ there, a click on
+  any tab, dragging its top edge up, or a build or run that shows a panel opens it again. When a dock
+  is too narrow for its tabs' names, names go from the right and the icons stay (hover one for its
+  name). The layout is remembered (`~/.config/kev-cpp/layout.json`); View → Reset Panel Layout puts
   everything back. View → Project Panel, Bottom Panel and Right Panel are ticked while they show.
 - **Debugger** (gdb): click a line number to set a breakpoint; stepping, call stack, locals, watches and a gdb
   console. Hover a variable while paused to see its value; pointers are followed automatically

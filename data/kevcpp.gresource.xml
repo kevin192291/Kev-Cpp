@@ -14,5 +14,6 @@
     <file>icons/hicolor/128x128/apps/org.kevcpp.KevCpp.png</file>
     <file>icons/hicolor/256x256/apps/org.kevcpp.KevCpp.png</file>
     <file>icons/hicolor/512x512/apps/org.kevcpp.KevCpp.png</file>
+    <file>icons/hicolor/scalable/actions/kevc-chevron-up-symbolic.svg</file>
   </gresource>
 </gresources>

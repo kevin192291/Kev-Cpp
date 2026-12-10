@@ -80,6 +80,7 @@ protected:
     Gtk::Button* replaceEvery_ = nullptr;
     Gtk::Notebook* editors_ = nullptr;
     Gtk::Notebook* bottomDock_ = nullptr;
+    Gtk::Button* bottomDockToggle_ = nullptr;
     Gtk::Notebook* rightDock_ = nullptr;
     Gtk::Box* statusBar_ = nullptr;
     Gtk::Label* status_ = nullptr;

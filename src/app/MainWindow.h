@@ -215,6 +215,8 @@ private:
     void updateToolbar();
     void appendLog(const std::string& text, const Glib::ustring& tag = {});
     void showBottomPage(Gtk::Widget& page);
+    // View → Bottom Panel, the X or chevron at the end of its tabs: closes it down to its tabs or opens it.
+    void toggleBottomDock();
 
     // Runs commands in the Compile Log like a build (output parsed into the Compiler panel).
     // `doneLabel` names the job in the status bar when it ends ("Install"); empty for builds.

@@ -33,9 +33,15 @@ public:
     // A panel's name on its tab (the Compiler tab is Problems in a web project).
     void setTitle(const std::string& id, const Glib::ustring& title);
     void move(Gtk::Widget& widget, Area area);
-    // Brings a panel to the front: selects its tab and raises its window if it floats. A closed
-    // panel comes back where it was.
+    // Brings a panel to the front: selects its tab, opens the bottom dock if it's closed down to its
+    // tabs, and raises its window if it floats. A closed panel comes back where it was.
     void show(Gtk::Widget& widget);
+    // The bottom dock closed down to its row of tabs (the X at the row's end, View → Bottom Panel),
+    // where a chevron opens it again; so do clicking one of its tabs, dragging its edge up, and
+    // show(). Remembered in layout.json.
+    bool bottomCollapsed() const { return bottomCollapsed_; }
+    void setBottomCollapsed(bool collapsed);
+    sigc::signal<void(bool collapsed)>& signalBottomCollapsedChanged() { return bottomCollapsedChanged_; }
     // Closed panels leave their dock; reopening one puts it back where it was.
     void setClosed(const std::string& id, bool closed);
     bool closed(const std::string& id) const;
@@ -89,8 +95,14 @@ private:
     // Now with what's known, and again from idle once the tabs have their new sizes.
     void fitTabsSoon();
     void fitTabsFromIdle(int rounds);
-    // Gives the bottom dock its height: the user's, or 30% of the column until they choose one.
+    // Gives the bottom dock its height: the user's, or 30% of the column until they choose one;
+    // only its tabs' when it's closed down to them.
     void sizeBottom();
+    void placeBottom(); // sizeBottom() even when a chosen height has already been set
+    // The pages, the least height and the X or chevron, for bottomCollapsed_.
+    void applyBottomCollapsed();
+    // Selects a panel's tab, leaving a closed-down bottom dock as it is (a right-click, a drop).
+    void select(Gtk::Widget& widget);
     void saveLayoutSoon();
     void saveLayout();
     // Puts a panel into `to` before tab `position` (-1: at the end), from wherever it is.
@@ -107,6 +119,12 @@ private:
     int bottomChosen_ = 0;    // the height the user dragged the bottom dock to; 0 until they do
     bool bottomPlaced_ = false;  // a chosen height has been applied in this window
     bool settingBottom_ = false; // sizeBottom() is moving the handle, not the user
+    bool bottomCollapsed_ = false;
+    // GtkNotebook's own stack of pages, below its row of tabs: hidden, the row is all that's left.
+    Gtk::Widget* bottomPages_ = nullptr;
+    Gtk::Button* bottomToggle_ = nullptr; // the design's button at the end of the row
+    int bottomMinHeight_ = -1;            // the design's height-request, for the open dock
+    sigc::signal<void(bool)> bottomCollapsedChanged_;
     bool pointerDown_ = false;   // a mouse button is held: a handle that moves now is being dragged
     GtkEventController* pointerWatch_ = nullptr; // on the main window; keeps pointerDown_
     gulong pointerWatchHandler_ = 0;

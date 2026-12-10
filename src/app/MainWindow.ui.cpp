@@ -584,6 +584,7 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
                     <property name="orientation">vertical</property>
                     <property name="position">560</property>
                     <property name="resize-end-child">false</property>
+                    <property name="shrink-end-child">false</property>
                     <property name="start-child">
                       <object class="GtkBox" id="editorArea_">
                         <property name="orientation">vertical</property>
@@ -684,6 +685,19 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
                     <property name="end-child">
                       <object class="GtkNotebook" id="bottomDock_">
                         <property name="height-request">120</property>
+                        <child type="action-end">
+                          <object class="GtkButton" id="bottomDockToggle_">
+                            <property name="icon-name">window-close-symbolic</property>
+                            <property name="has-frame">false</property>
+                            <property name="focus-on-click">false</property>
+                            <property name="valign">center</property>
+                            <property name="tooltip-text">Close the bottom panel (its tabs stay)</property>
+                            <property name="action-name">win.toggle-bottom-dock</property>
+                            <style>
+                              <class name="kevc-dock-toggle"/>
+                            </style>
+                          </object>
+                        </child>
                       </object>
                     </property>
                   </object>
@@ -1487,6 +1501,7 @@ MainWindowUi::MainWindowUi(BaseObjectType* object, const Glib::RefPtr<Gtk::Build
     replaceEvery_ = builder->get_widget<Gtk::Button>("replaceEvery_");
     editors_ = builder->get_widget<Gtk::Notebook>("editors_");
     bottomDock_ = builder->get_widget<Gtk::Notebook>("bottomDock_");
+    bottomDockToggle_ = builder->get_widget<Gtk::Button>("bottomDockToggle_");
     rightDock_ = builder->get_widget<Gtk::Notebook>("rightDock_");
     statusBar_ = builder->get_widget<Gtk::Box>("statusBar_");
     status_ = builder->get_widget<Gtk::Label>("status_");

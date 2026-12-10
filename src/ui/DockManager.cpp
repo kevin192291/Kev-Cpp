@@ -43,6 +43,18 @@ bool boundsIn(Gtk::Widget& widget, Gtk::Widget& in, double& x, double& width) {
     return true;
 }
 
+// GtkNotebook keeps its pages in a GtkStack of its own beside the header with the tabs: its child
+// in GTK 4.14, inside a box in some other versions. Not public API, so a GTK that's arranged
+// differently gets nullptr, and a closed-down bottom dock is then only as small as its panels allow.
+Gtk::Widget* pageStack(Gtk::Notebook& notebook) {
+    for (Gtk::Widget* child = notebook.get_first_child(); child; child = child->get_next_sibling()) {
+        if (GTK_IS_STACK(child->gobj())) return child;
+        for (Gtk::Widget* inner = child->get_first_child(); inner; inner = inner->get_next_sibling())
+            if (GTK_IS_STACK(inner->gobj())) return inner;
+    }
+    return nullptr;
+}
+
 const char* areaName(DockManager::Area area) {
     switch (area) {
     case DockManager::Area::Bottom: return "bottom";
@@ -62,6 +74,12 @@ DockManager::DockManager(Gtk::ApplicationWindow& main, Gtk::Notebook& bottom, Gt
     const nlohmann::json saved = readLayout();
     if (auto it = saved.find("bottomHeight"); it != saved.end() && it->is_number_integer())
         bottomChosen_ = std::max(0, it->get<int>());
+    bottomCollapsed_ = saved.value("bottomCollapsed", false);
+    bottomPages_ = pageStack(bottom_);
+    bottomToggle_ = dynamic_cast<Gtk::Button*>(bottom_.get_action_widget(Gtk::PackType::END));
+    int width = -1;
+    bottom_.get_size_request(width, bottomMinHeight_);
+    applyBottomCollapsed();
     // The paned's largest position follows its height: the dock is sized when the column first has
     // one, and again as the window changes while the 30% default still applies.
     bottomPaned_.property_max_position().signal_changed().connect(sigc::mem_fun(*this, &DockManager::sizeBottom));
@@ -88,6 +106,15 @@ DockManager::DockManager(Gtk::ApplicationWindow& main, Gtk::Notebook& bottom, Gt
     bottomPaned_.property_position().signal_changed().connect([this] {
         const int column = bottomPaned_.get_height();
         if (settingBottom_ || !pointerDown_ || shuttingDown_ || column <= 0 || !bottom_.get_visible()) return;
+        if (bottomCollapsed_) {
+            // At its lowest the handle is where sizeBottom() pinned it; above that, the user is
+            // dragging the closed dock's edge up, which opens it. The drag goes on setting its height.
+            if (bottomPaned_.get_position() >= bottomPaned_.property_max_position().get_value()) return;
+            bottomCollapsed_ = false;
+            applyBottomCollapsed();
+            saveLayoutSoon();
+            bottomCollapsedChanged_.emit(false);
+        }
         const int height = column - bottomPaned_.get_position();
         if (height <= 0 || height == bottomChosen_) return;
         bottomChosen_ = height;
@@ -118,6 +145,25 @@ DockManager::DockManager(Gtk::ApplicationWindow& main, Gtk::Notebook& bottom, Gt
     main_.insert_action_group("dock", actions_);
     setupNotebook(bottom_);
     setupNotebook(right_);
+    // A click on a tab of the closed-down bottom dock opens it, whether or not the tab changes. Not
+    // a click on the selected tab's ⋮ (its menu opens) or the chevron (which opens it by itself).
+    auto press = Gtk::GestureClick::create();
+    press->set_button(GDK_BUTTON_PRIMARY);
+    press->set_propagation_phase(Gtk::PropagationPhase::CAPTURE);
+    press->signal_pressed().connect([this](int, double x, double y) {
+        if (!bottomCollapsed_) return;
+        for (Gtk::Widget* w = bottom_.pick(x, y); w && w != &bottom_; w = w->get_parent()) {
+            if (w == bottomToggle_) return;
+            for (const auto& p : panels_) {
+                if (w == p.tabMenu) return;
+                if (p.tab && (w == p.tab || w == p.tab->get_parent())) { // our label, or GtkNotebook's tab around it
+                    setBottomCollapsed(false);
+                    return;
+                }
+            }
+        }
+    });
+    bottom_.add_controller(press);
     updateVisibility();
 }
 
@@ -248,7 +294,8 @@ void DockManager::setupNotebook(Gtk::Notebook& notebook) {
             });
             // GtkNotebook switches to a tab a drag rests on for 500 ms, even after the drop; select
             // the dropped panel again once that can no longer happen.
-            Glib::signal_timeout().connect_once(sigc::track_obj([this, widget] { show(*widget); }, *this), 600);
+            // (Selecting, not show(): a tab dropped on the closed-down bottom dock leaves it closed.)
+            Glib::signal_timeout().connect_once(sigc::track_obj([this, widget] { select(*widget); }, *this), 600);
             return true;
         },
         false);
@@ -313,7 +360,7 @@ Gtk::Widget& DockManager::makeTabLabel(Panel& panel) {
     auto rightClick = Gtk::GestureClick::create();
     rightClick->set_button(GDK_BUTTON_SECONDARY);
     rightClick->signal_pressed().connect([this, page](int, double, double) {
-        show(*page);
+        select(*page);
         Glib::signal_idle().connect_once(sigc::track_obj(
             [this, page] {
                 if (Panel* p = find(*page); p && p->tabMenu && p->tabMenu->get_visible()) p->tabMenu->popup();
@@ -407,6 +454,12 @@ bool DockManager::fitTabs(Gtk::Notebook& notebook, int current, int width) {
         if (i == current && tabs[i]->tabMenu->get_width() > 0) tabMenuWidth_ = tabs[i]->tabMenu->get_width();
     }
     if (width <= 0) return changed; // not laid out yet: widthChanged() comes when it is
+    // The row ends where a button at its end begins (the bottom dock's X or chevron).
+    if (Gtk::Widget* end = notebook.get_action_widget(Gtk::PackType::END); end && end->get_visible()) {
+        int minimum = 0, natural = 0, baseline = 0;
+        end->measure(Gtk::Orientation::HORIZONTAL, -1, minimum, natural, baseline, baseline);
+        width -= natural;
+    }
 
     constexpr int kIcon = 16, kNameSpacing = 5, kMenuSpacing = 2; // makeIconLabel's, and makeTabLabel's box
     std::vector<dock::TabWidth> widths;
@@ -463,17 +516,45 @@ void DockManager::widthChanged(int bottomWidth) {
 }
 
 void DockManager::sizeBottom() {
-    const int column = bottomPaned_.get_height();
-    if (shuttingDown_ || column <= 0 || !bottom_.get_visible()) return;
+    if (shuttingDown_ || bottomPaned_.get_height() <= 0 || !bottom_.get_visible()) return;
     // A height the user chose is set once; the paned keeps it from then on (its end child doesn't
     // resize with the window). Until they choose, the dock follows the window at 30%.
-    if (bottomChosen_ > 0 && bottomPlaced_) return;
-    bottomPlaced_ = bottomChosen_ > 0;
-    const int position = column - dock::bottomHeight(column, bottomChosen_);
+    if (!bottomCollapsed_ && bottomChosen_ > 0 && bottomPlaced_) return;
+    placeBottom();
+}
+
+void DockManager::placeBottom() {
+    const int column = bottomPaned_.get_height();
+    if (shuttingDown_ || column <= 0 || !bottom_.get_visible()) return;
+    // Closed down, the handle goes as low as it can: max-position, where the dock keeps its least
+    // height, the row of tabs. That moves with the window and is only recomputed once the hidden
+    // pages have been laid out; each change brings us back here. (A position beyond it isn't
+    // clamped: GTK 4.14 then lays the dock out below the window's edge.)
+    const int max = bottomPaned_.property_max_position().get_value();
+    const int position = bottomCollapsed_ ? max : column - dock::bottomHeight(column, bottomChosen_);
+    if (!bottomCollapsed_) bottomPlaced_ = bottomChosen_ > 0;
     if (position == bottomPaned_.get_position()) return;
     settingBottom_ = true;
     bottomPaned_.set_position(position);
     settingBottom_ = false;
+}
+
+void DockManager::setBottomCollapsed(bool collapsed) {
+    if (collapsed == bottomCollapsed_ || shuttingDown_) return;
+    bottomCollapsed_ = collapsed;
+    applyBottomCollapsed();
+    placeBottom();
+    saveLayoutSoon();
+    bottomCollapsedChanged_.emit(collapsed);
+}
+
+void DockManager::applyBottomCollapsed() {
+    if (bottomPages_) bottomPages_->set_visible(!bottomCollapsed_);
+    // The design's least height is room for a panel; closed down, the tabs need only their own.
+    bottom_.set_size_request(-1, bottomCollapsed_ ? -1 : bottomMinHeight_);
+    if (!bottomToggle_) return;
+    bottomToggle_->set_icon_name(bottomCollapsed_ ? "kevc-chevron-up-symbolic" : "window-close-symbolic");
+    bottomToggle_->set_tooltip_text(bottomCollapsed_ ? "Open the bottom panel" : "Close the bottom panel (its tabs stay)");
 }
 
 void DockManager::add(const std::string& id, const Glib::ustring& title, Gtk::Widget& widget, const char* icon) {
@@ -516,7 +597,7 @@ void DockManager::moveTo(Gtk::Widget& widget, Gtk::Notebook& to, int position) {
         if (position < 0) position = to.get_n_pages() - 1;
         else if (position > current) --position;
         to.reorder_child(widget, position);
-        show(widget);
+        select(widget);
         return;
     }
     g_object_ref(widget.gobj()); // keep it alive while it has no parent (some panels are managed)
@@ -524,7 +605,7 @@ void DockManager::moveTo(Gtk::Widget& widget, Gtk::Notebook& to, int position) {
     attach(*panel, to);
     if (position >= 0) to.reorder_child(widget, position);
     g_object_unref(widget.gobj());
-    show(widget);
+    select(widget);
 }
 
 int DockManager::dropPosition(Gtk::Notebook& notebook, double x, double y) {
@@ -546,8 +627,13 @@ void DockManager::show(Gtk::Widget& widget) {
     if (!nb) return;
     nb->set_visible(true);
     nb->set_current_page(nb->page_num(widget));
+    if (nb == &bottom_) setBottomCollapsed(false);
     if (areaOf(nb) == Area::Floating)
         if (auto* window = dynamic_cast<Gtk::Window*>(nb->get_root())) window->present();
+}
+
+void DockManager::select(Gtk::Widget& widget) {
+    if (Gtk::Notebook* nb = notebookOf(widget)) nb->set_current_page(nb->page_num(widget));
 }
 
 Gtk::Notebook* DockManager::newFloatingWindow(const Glib::ustring& title) {
@@ -623,8 +709,9 @@ void DockManager::updateVisibility() {
 }
 
 void DockManager::resetLayout() {
-    bottomChosen_ = 0; // back to 30% of the column
+    bottomChosen_ = 0; // back to 30% of the column, open
     bottomPlaced_ = false;
+    setBottomCollapsed(false);
     sizeBottom();
     saveLayoutSoon();
     for (auto& p : panels_) move(*p.widget, Area::Bottom);
@@ -656,6 +743,7 @@ void DockManager::saveLayout() {
     fs::create_directories(layoutFile().parent_path(), ec);
     nlohmann::json layout{{"version", 1}, {"panels", panels}};
     if (bottomChosen_ > 0) layout["bottomHeight"] = bottomChosen_;
+    if (bottomCollapsed_) layout["bottomCollapsed"] = true;
     std::ofstream(layoutFile()) << layout.dump(2) << "\n";
 }
 

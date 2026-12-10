@@ -268,11 +268,25 @@ verified by driving the real app (see "GUI testing").
   controller on the window in the capture phase, made with the C API: gtkmm 4.10 has no wrapper, and
   DockManager keeps its own reference since the window drops its controllers first). The chosen
   height is `bottomHeight` in layout.json.
+- **Closing the bottom dock down to its tabs** (the user's request: an X at the right of its tab row,
+  then a ^ chevron to open it): `bottomDockToggle_` is the design's `action-end` child of `bottomDock_`,
+  bound to `win.toggle-bottom-dock` (View → Bottom Panel, ticked while open); DockManager swaps its
+  icon (`window-close-symbolic` / `kevc-chevron-up-symbolic`, a filled-path SVG in kevcpp.gresource.xml,
+  since Adwaita's pan-up is a triangle). Collapsed = GtkNotebook's own page GtkStack hidden (found by
+  type: the notebook's child in GTK 4.14), the design's height-request dropped, and the handle set to
+  `max-position` (re-pinned on every max-position change). A position beyond max isn't clamped: GTK
+  4.14 then lays the dock out below the window's edge. `vpaned_` has `shrink-end-child` false so the
+  dock keeps at least its tab row. Opens again on: the chevron, a primary click on any tab (a capture
+  GestureClick on the notebook; not the ⋮ or the chevron), dragging the handle above max-position (the
+  drag goes on as the new height), `show()` (builds, runs, debugging). Right-clicks and tab drops only
+  `select()`. `bottomCollapsed` in layout.json; Reset Panel Layout opens it. Closing with the focus
+  in the dock moves it to the editor (after any menu choice GTK keeps the focus on the menu bar).
 - **Status bar** (`statusBar_`): `status_`, then `cursorLabel_` (Ln/Col and the selection's length
   from `EditorTab::signalCursorMoved`, hidden when the current page isn't an editor) and
   `projectChip_` (`updateTitle()`, which applyProfile and the Debug/Release list call: name, kind,
-  then the configuration or a web project's package manager; hidden with nothing open). View → Project/Bottom/Right Panel are
-  boolean actions that follow each dock's `visible` (`dockToggles_`), greyed for an empty dock.
+  then the configuration or a web project's package manager; hidden with nothing open). View → Project/Right Panel are
+  boolean actions that follow each dock's `visible` (`dockToggles_`), greyed for an empty dock; Bottom
+  Panel follows whether the bottom dock is open, not closed down to its tabs.
 - **Boilerplate for the open project**: a top-level folder's `_folder.txt` may say `projects: cpp c`
   (or `web`, `svelte`); `boilerplate::forProject` moves the other kinds' folders into Other
   Languages. MainWindow keeps the scanned tree (`boilerplateScanned_`) and `arrangeBoilerplate()`
