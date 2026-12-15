@@ -124,10 +124,11 @@ Project Project::load(const std::filesystem::path& projectFile) {
 
     p.packages = j.value("packages", std::vector<Package>{});
     p.ui = uiFromJson(j.value("ui", json::object()));
+    p.customButtons = custom::fromJson(j.value("customButtons", json::array()));
 
     static const std::array known{"kevcFormat", "name", "kind", "targetType", "standard", "outputName",
                                   "ownsTarget", "buildFileManaged", "targetName", "sources", "excludedSources",
-                                  "compiler", "linker", "packages", "ui"};
+                                  "compiler", "linker", "packages", "ui", "customButtons"};
     for (const auto& [key, value] : j.items())
         if (std::find(known.begin(), known.end(), key) == known.end()) p.extra[key] = value.dump();
     return p;
@@ -160,6 +161,7 @@ void Project::save(const std::filesystem::path& projectFile) const {
     };
     if (!buildFileManaged) j["buildFileManaged"] = false;
     if (!ui.empty()) j["ui"] = uiToJson(ui);
+    if (!customButtons.empty()) j["customButtons"] = custom::toJson(customButtons);
     for (const auto& [key, text] : extra)
         if (!j.contains(key)) j[key] = json::parse(text, nullptr, false);
     // Write to a temp file and rename so a crash never leaves a half-written project file.

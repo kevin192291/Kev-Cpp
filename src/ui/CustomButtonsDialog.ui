@@ -1,0 +1,416 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+  <requires lib="gtk" version="4.0"/>
+  <object class="GtkWindow" id="CustomButtonsDialog">
+    <property name="title">Custom Buttons</property>
+    <property name="modal">true</property>
+    <property name="default-width">720</property>
+    <property name="default-widget">save_</property>
+    <child>
+      <object class="GtkBox">
+        <property name="orientation">vertical</property>
+        <property name="spacing">12</property>
+        <property name="margin-start">16</property>
+        <property name="margin-end">16</property>
+        <property name="margin-top">16</property>
+        <property name="margin-bottom">16</property>
+        <child>
+          <object class="GtkLabel">
+            <property name="label">Up to five buttons of this project's own. Each runs a command in the project folder, as a terminal there would, so ./ and ~ work: python3 ./tools/flash.py, ~/bin/deploy.sh. A button left without text is named after what it runs.</property>
+            <property name="wrap">true</property>
+            <property name="xalign">0</property>
+            <property name="max-width-chars">80</property>
+          </object>
+        </child>
+        <child>
+          <object class="GtkGrid">
+            <property name="row-spacing">6</property>
+            <property name="column-spacing">10</property>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Text</property>
+                <property name="xalign">0</property>
+                <style>
+                  <class name="dim-label"/>
+                </style>
+                <layout>
+                  <property name="column">1</property>
+                  <property name="row">0</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Command</property>
+                <property name="xalign">0</property>
+                <style>
+                  <class name="dim-label"/>
+                </style>
+                <layout>
+                  <property name="column">2</property>
+                  <property name="row">0</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Toolbar</property>
+                <property name="xalign">0</property>
+                <property name="tooltip-text">Show it on the toolbar. It's in the Tools menu either way.</property>
+                <style>
+                  <class name="dim-label"/>
+                </style>
+                <layout>
+                  <property name="column">3</property>
+                  <property name="row">0</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Run tab</property>
+                <property name="xalign">0</property>
+                <property name="tooltip-text">Show its output in the Run tab, where Ctrl+F2 stops it. Untick it for a program with a window of its own: it then runs on its own, and the Run tab stays free.</property>
+                <style>
+                  <class name="dim-label"/>
+                </style>
+                <layout>
+                  <property name="column">4</property>
+                  <property name="row">0</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">1</property>
+                <property name="xalign">0</property>
+                <style>
+                  <class name="dim-label"/>
+                </style>
+                <layout>
+                  <property name="column">0</property>
+                  <property name="row">1</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkEntry" id="text1_">
+                <property name="width-chars">14</property>
+                <property name="placeholder-text">Flash</property>
+                <property name="activates-default">true</property>
+                <layout>
+                  <property name="column">1</property>
+                  <property name="row">1</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkEntry" id="command1_">
+                <property name="width-chars">44</property>
+                <property name="hexpand">true</property>
+                <property name="placeholder-text">python3 ./tools/flash.py</property>
+                <property name="activates-default">true</property>
+                <layout>
+                  <property name="column">2</property>
+                  <property name="row">1</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkCheckButton" id="onToolbar1_">
+                <property name="active">true</property>
+                <property name="halign">center</property>
+                <property name="tooltip-text">Show it on the toolbar. It's in the Tools menu either way.</property>
+                <layout>
+                  <property name="column">3</property>
+                  <property name="row">1</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkCheckButton" id="inRunTab1_">
+                <property name="active">true</property>
+                <property name="halign">center</property>
+                <property name="tooltip-text">Show its output in the Run tab, where Ctrl+F2 stops it. Untick it for a program with a window of its own: it then runs on its own, and the Run tab stays free.</property>
+                <layout>
+                  <property name="column">4</property>
+                  <property name="row">1</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">2</property>
+                <property name="xalign">0</property>
+                <style>
+                  <class name="dim-label"/>
+                </style>
+                <layout>
+                  <property name="column">0</property>
+                  <property name="row">2</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkEntry" id="text2_">
+                <property name="width-chars">14</property>
+                <property name="placeholder-text">Deploy</property>
+                <property name="activates-default">true</property>
+                <layout>
+                  <property name="column">1</property>
+                  <property name="row">2</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkEntry" id="command2_">
+                <property name="width-chars">44</property>
+                <property name="hexpand">true</property>
+                <property name="placeholder-text">~/bin/deploy.sh</property>
+                <property name="activates-default">true</property>
+                <layout>
+                  <property name="column">2</property>
+                  <property name="row">2</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkCheckButton" id="onToolbar2_">
+                <property name="active">true</property>
+                <property name="halign">center</property>
+                <property name="tooltip-text">Show it on the toolbar. It's in the Tools menu either way.</property>
+                <layout>
+                  <property name="column">3</property>
+                  <property name="row">2</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkCheckButton" id="inRunTab2_">
+                <property name="active">true</property>
+                <property name="halign">center</property>
+                <property name="tooltip-text">Show its output in the Run tab, where Ctrl+F2 stops it. Untick it for a program with a window of its own: it then runs on its own, and the Run tab stays free.</property>
+                <layout>
+                  <property name="column">4</property>
+                  <property name="row">2</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">3</property>
+                <property name="xalign">0</property>
+                <style>
+                  <class name="dim-label"/>
+                </style>
+                <layout>
+                  <property name="column">0</property>
+                  <property name="row">3</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkEntry" id="text3_">
+                <property name="width-chars">14</property>
+                <property name="activates-default">true</property>
+                <layout>
+                  <property name="column">1</property>
+                  <property name="row">3</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkEntry" id="command3_">
+                <property name="width-chars">44</property>
+                <property name="hexpand">true</property>
+                <property name="activates-default">true</property>
+                <layout>
+                  <property name="column">2</property>
+                  <property name="row">3</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkCheckButton" id="onToolbar3_">
+                <property name="active">true</property>
+                <property name="halign">center</property>
+                <property name="tooltip-text">Show it on the toolbar. It's in the Tools menu either way.</property>
+                <layout>
+                  <property name="column">3</property>
+                  <property name="row">3</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkCheckButton" id="inRunTab3_">
+                <property name="active">true</property>
+                <property name="halign">center</property>
+                <property name="tooltip-text">Show its output in the Run tab, where Ctrl+F2 stops it. Untick it for a program with a window of its own: it then runs on its own, and the Run tab stays free.</property>
+                <layout>
+                  <property name="column">4</property>
+                  <property name="row">3</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">4</property>
+                <property name="xalign">0</property>
+                <style>
+                  <class name="dim-label"/>
+                </style>
+                <layout>
+                  <property name="column">0</property>
+                  <property name="row">4</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkEntry" id="text4_">
+                <property name="width-chars">14</property>
+                <property name="activates-default">true</property>
+                <layout>
+                  <property name="column">1</property>
+                  <property name="row">4</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkEntry" id="command4_">
+                <property name="width-chars">44</property>
+                <property name="hexpand">true</property>
+                <property name="activates-default">true</property>
+                <layout>
+                  <property name="column">2</property>
+                  <property name="row">4</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkCheckButton" id="onToolbar4_">
+                <property name="active">true</property>
+                <property name="halign">center</property>
+                <property name="tooltip-text">Show it on the toolbar. It's in the Tools menu either way.</property>
+                <layout>
+                  <property name="column">3</property>
+                  <property name="row">4</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkCheckButton" id="inRunTab4_">
+                <property name="active">true</property>
+                <property name="halign">center</property>
+                <property name="tooltip-text">Show its output in the Run tab, where Ctrl+F2 stops it. Untick it for a program with a window of its own: it then runs on its own, and the Run tab stays free.</property>
+                <layout>
+                  <property name="column">4</property>
+                  <property name="row">4</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">5</property>
+                <property name="xalign">0</property>
+                <style>
+                  <class name="dim-label"/>
+                </style>
+                <layout>
+                  <property name="column">0</property>
+                  <property name="row">5</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkEntry" id="text5_">
+                <property name="width-chars">14</property>
+                <property name="activates-default">true</property>
+                <layout>
+                  <property name="column">1</property>
+                  <property name="row">5</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkEntry" id="command5_">
+                <property name="width-chars">44</property>
+                <property name="hexpand">true</property>
+                <property name="activates-default">true</property>
+                <layout>
+                  <property name="column">2</property>
+                  <property name="row">5</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkCheckButton" id="onToolbar5_">
+                <property name="active">true</property>
+                <property name="halign">center</property>
+                <property name="tooltip-text">Show it on the toolbar. It's in the Tools menu either way.</property>
+                <layout>
+                  <property name="column">3</property>
+                  <property name="row">5</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkCheckButton" id="inRunTab5_">
+                <property name="active">true</property>
+                <property name="halign">center</property>
+                <property name="tooltip-text">Show its output in the Run tab, where Ctrl+F2 stops it. Untick it for a program with a window of its own: it then runs on its own, and the Run tab stays free.</property>
+                <layout>
+                  <property name="column">4</property>
+                  <property name="row">5</property>
+                </layout>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="GtkLabel" id="where_">
+            <property name="label">Where the buttons are kept</property>
+            <property name="wrap">true</property>
+            <property name="xalign">0</property>
+            <property name="max-width-chars">80</property>
+            <style>
+              <class name="dim-label"/>
+            </style>
+          </object>
+        </child>
+        <child>
+          <object class="GtkLabel" id="error_">
+            <property name="label">What's wrong with a button</property>
+            <property name="visible">false</property>
+            <property name="wrap">true</property>
+            <property name="xalign">0</property>
+            <style>
+              <class name="error"/>
+            </style>
+          </object>
+        </child>
+        <child>
+          <object class="GtkBox">
+            <property name="spacing">8</property>
+            <property name="halign">end</property>
+            <property name="margin-top">4</property>
+            <child>
+              <object class="GtkButton" id="cancel_">
+                <property name="label">Cancel</property>
+                <signal name="clicked" handler="on_cancel_clicked"/>
+              </object>
+            </child>
+            <child>
+              <object class="GtkButton" id="save_">
+                <property name="label">Save</property>
+                <style>
+                  <class name="suggested-action"/>
+                </style>
+                <signal name="clicked" handler="on_save_clicked"/>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+  </object>
+</interface>

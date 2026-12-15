@@ -279,6 +279,69 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
                     </child>
                   </object>
                 </child>
+                <child>
+                  <object class="GtkSeparator" id="customSeparator_">
+                    <property name="orientation">vertical</property>
+                    <property name="margin-start">4</property>
+                    <property name="margin-end">4</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkBox" id="customGroup_">
+                    <property name="spacing">4</property>
+                    <property name="valign">center</property>
+                    <child>
+                      <object class="GtkButton" id="customButton1_">
+                        <property name="label">Button 1</property>
+                        <property name="tooltip-text">The command this project's button 1 runs</property>
+                        <property name="focus-on-click">false</property>
+                        <style>
+                          <class name="kevc-custom-button"/>
+                        </style>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkButton" id="customButton2_">
+                        <property name="label">Button 2</property>
+                        <property name="tooltip-text">The command this project's button 2 runs</property>
+                        <property name="focus-on-click">false</property>
+                        <style>
+                          <class name="kevc-custom-button"/>
+                        </style>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkButton" id="customButton3_">
+                        <property name="label">Button 3</property>
+                        <property name="tooltip-text">The command this project's button 3 runs</property>
+                        <property name="focus-on-click">false</property>
+                        <style>
+                          <class name="kevc-custom-button"/>
+                        </style>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkButton" id="customButton4_">
+                        <property name="label">Button 4</property>
+                        <property name="tooltip-text">The command this project's button 4 runs</property>
+                        <property name="focus-on-click">false</property>
+                        <style>
+                          <class name="kevc-custom-button"/>
+                        </style>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkButton" id="customButton5_">
+                        <property name="label">Button 5</property>
+                        <property name="tooltip-text">The command this project's button 5 runs</property>
+                        <property name="focus-on-click">false</property>
+                        <style>
+                          <class name="kevc-custom-button"/>
+                        </style>
+                      </object>
+                    </child>
+                  </object>
+                </child>
               </object>
             </child>
             <child>
@@ -1240,7 +1303,18 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
           <attribute name="hidden-when">action-disabled</attribute>
         </item>
       </section>
+      <section id="toolsCustomSection_">
+        <item>
+          <attribute name="label" translatable="yes">Button 1</attribute>
+          <attribute name="action">win.custom-button</attribute>
+          <attribute name="target" type="i">0</attribute>
+        </item>
+      </section>
       <section id="toolsSection_">
+        <item>
+          <attribute name="label" translatable="yes">Custom _Buttons…</attribute>
+          <attribute name="action">win.custom-buttons</attribute>
+        </item>
         <item>
           <attribute name="label" translatable="yes">_Toolchain Info</attribute>
           <attribute name="action">win.toolchain-info</attribute>
@@ -1403,6 +1477,14 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
       <attribute name="action">win.value-watch</attribute>
     </item>
   </menu>
+  <menu id="customButtonMenu_">
+    <section>
+      <item>
+        <attribute name="label" translatable="yes">_Change Custom Buttons…</attribute>
+        <attribute name="action">win.custom-buttons</attribute>
+      </item>
+    </section>
+  </menu>
   <menu id="tabMenu_">
     <section>
       <item>
@@ -1464,6 +1546,13 @@ MainWindowUi::MainWindowUi(BaseObjectType* object, const Glib::RefPtr<Gtk::Build
     webCheckButton_ = builder->get_widget<Gtk::Button>("webCheckButton_");
     webBuildButton_ = builder->get_widget<Gtk::Button>("webBuildButton_");
     webTestsButton_ = builder->get_widget<Gtk::Button>("webTestsButton_");
+    customSeparator_ = builder->get_widget<Gtk::Separator>("customSeparator_");
+    customGroup_ = builder->get_widget<Gtk::Box>("customGroup_");
+    customButton1_ = builder->get_widget<Gtk::Button>("customButton1_");
+    customButton2_ = builder->get_widget<Gtk::Button>("customButton2_");
+    customButton3_ = builder->get_widget<Gtk::Button>("customButton3_");
+    customButton4_ = builder->get_widget<Gtk::Button>("customButton4_");
+    customButton5_ = builder->get_widget<Gtk::Button>("customButton5_");
     debugSeparator_ = builder->get_widget<Gtk::Separator>("debugSeparator_");
     debugGroup_ = builder->get_widget<Gtk::Box>("debugGroup_");
     debugButton_ = builder->get_widget<Gtk::Button>("debugButton_");
@@ -1526,12 +1615,14 @@ MainWindowUi::MainWindowUi(BaseObjectType* object, const Glib::RefPtr<Gtk::Build
     debugMenu_ = builder->get_object<Gio::Menu>("debugMenu_");
     toolsMenu_ = builder->get_object<Gio::Menu>("toolsMenu_");
     toolsWebSection_ = builder->get_object<Gio::Menu>("toolsWebSection_");
+    toolsCustomSection_ = builder->get_object<Gio::Menu>("toolsCustomSection_");
     toolsSection_ = builder->get_object<Gio::Menu>("toolsSection_");
     editorMenu_ = builder->get_object<Gio::Menu>("editorMenu_");
     editorBoilerplateMenu_ = builder->get_object<Gio::Menu>("editorBoilerplateMenu_");
     cppEditorMenu_ = builder->get_object<Gio::Menu>("cppEditorMenu_");
     cppEditorBoilerplateMenu_ = builder->get_object<Gio::Menu>("cppEditorBoilerplateMenu_");
     gutterMenu_ = builder->get_object<Gio::Menu>("gutterMenu_");
+    customButtonMenu_ = builder->get_object<Gio::Menu>("customButtonMenu_");
     tabMenu_ = builder->get_object<Gio::Menu>("tabMenu_");
     g_signal_connect_data(findEntry_->gobj(), "search-changed",
                           G_CALLBACK(+[](MainWindowUi* self) { self->on_find_changed(); }), this, nullptr,

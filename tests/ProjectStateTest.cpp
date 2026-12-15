@@ -51,6 +51,17 @@ TEST_F(ProjectStateTest, BreakpointsAndWatchesSurviveARestart) {
     EXPECT_EQ(ProjectStateStore(file).load(root.string() + "/").watches.size(), 2u);
 }
 
+TEST_F(ProjectStateTest, AWebFoldersCustomButtonsAreKeptHere) {
+    const fs::path file = dir_ / "projects.json", root = dir_ / "proj";
+    ProjectStateStore store(file);
+    ProjectState state;
+    state.customButtons = {{"Seed", "node ./scripts/seed.mjs", true, true}};
+    store.save(root, state);
+    EXPECT_EQ(ProjectStateStore(file).load(root).customButtons, state.customButtons);
+    store.save(root, ProjectState{}); // none left: the entry goes
+    EXPECT_EQ(ProjectStateStore(file).load(root), ProjectState{});
+}
+
 TEST_F(ProjectStateTest, GoneFilesAreDroppedAndEmptyStatesRemoved) {
     const fs::path file = dir_ / "projects.json", root = dir_ / "proj";
     ProjectStateStore store(file);

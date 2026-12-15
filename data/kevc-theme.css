@@ -69,6 +69,29 @@ popover modelbutton:selected {
   padding-left: 9px;
   padding-right: 9px;
 }
+/* A project's own buttons (Tools → Custom Buttons): text in an outlined box, darker than the toolbar
+   so the text reads well; the accent colour while its command runs in the Run tab. */
+.kevc-toolbar button.kevc-custom-button {
+  min-height: 0;
+  padding: 3px 10px;
+  border: 1px solid @kevc_deep;
+  border-radius: 4px;
+  background-image: none;
+  background-color: @kevc_panel;
+  color: @kevc_fg;
+  box-shadow: none;
+}
+.kevc-toolbar button.kevc-custom-button:hover {
+  background-color: @kevc_hover;
+  border-color: @kevc_fg;
+}
+.kevc-toolbar button.kevc-custom-button:active {
+  background-color: @kevc_deep;
+}
+.kevc-toolbar button.kevc-custom-button.kevc-running {
+  background-color: @kevc_accent;
+  border-color: #8ab8ff;
+}
 
 /* Tabs */
 notebook > header {

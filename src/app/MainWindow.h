@@ -40,6 +40,7 @@
 
 #include <gtkmm.h>
 
+#include <array>
 #include <chrono>
 #include <filesystem>
 #include <functional>
@@ -284,6 +285,19 @@ private:
     void saveSelectionAsBoilerplate();
     void openBoilerplateFolder();
 
+    // Tools → Custom Buttons (MainWindowCustomButtons.cpp): up to five buttons of the project's own on the
+    // toolbar's top row and in the Tools menu, each running a command line in the project folder. Kept
+    // in the project's .kevc (core/CustomButtons), or with the remembered state for a web folder.
+    const std::vector<CustomButton>& customButtons() const;
+    void setupCustomButtons();   // the design's five buttons and their right-click menu
+    void refreshCustomButtons(); // the toolbar's buttons and the Tools menu's items from the project's list
+    void updateCustomButtons();  // which one shows that its command is running in the Run tab
+    void showCustomButtons();    // the dialog
+    // A button's click: runs its command (in the Run tab or on its own), or stops it if it's running.
+    void runCustomButton(int index);
+    void startCustomButtonInRunTab(int index, const CustomButton& button);
+    void launchCustomButton(const CustomButton& button);
+
     void showToolchainInfo();
     // Help → Check for Updates: the latest GitHub release, downloaded and installed over this one.
     void checkForUpdates();
@@ -440,6 +454,11 @@ private:
     ProjectTools projectTools_; // which tools what's open uses: decides what shows (applyProfile)
     bool applyingProfile_ = false; // setting the Debug/Release choice from the project, not the user
     std::unique_ptr<TaskButton> continueTask_; // Continue while paused, Pause while the program runs
+    std::array<Gtk::Button*, custom::kMaxButtons> customButtonWidgets_{}; // the design's customButton1_…5_
+    Gtk::PopoverMenu customPopover_; // a custom button's right-click menu (the design's customButtonMenu_)
+    // The custom button whose command runs in the Run tab (-1: none), and the project it's from.
+    int customRunning_ = -1;
+    std::filesystem::path customRunningRoot_;
 
     BuildRunner build_;
     Task buildTask_ = Task::None;   // which button started the running build

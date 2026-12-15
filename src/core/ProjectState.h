@@ -21,6 +21,7 @@ struct ProjectState {
     std::vector<std::string> watches;
     std::vector<std::string> valueWatches; // "break when the value changes" expressions
     ProjectUi ui; // only for projects without a .kevc to keep it in (web folders)
+    std::vector<CustomButton> customButtons; // the same
 
     bool operator==(const ProjectState&) const = default;
 };

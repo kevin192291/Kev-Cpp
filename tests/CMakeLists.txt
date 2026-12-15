@@ -8,6 +8,7 @@ add_executable(kevc_tests
   BuildPlanTest.cpp
   CommentsTest.cpp
   CppStyleTest.cpp
+  CustomButtonsTest.cpp
   DapTest.cpp
   DiagnosticsTest.cpp
   DockLayoutTest.cpp

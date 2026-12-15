@@ -180,6 +180,17 @@ TEST_F(ProjectSessionTest, KevcKeepsKeysThisVersionDoesNotUse) {
     EXPECT_NE(saved.find("NEW=1"), std::string::npos);
 }
 
+TEST_F(ProjectSessionTest, CustomButtonsAreSavedInTheKevc) {
+    auto s = ProjectSession::create(dir_, "buttons", ProjectTemplate::CppConsole);
+    EXPECT_EQ(slurp(s.projectFile()).find("customButtons"), std::string::npos); // none: no key
+    s.project().customButtons = {{"Flash", "python3 ./tools/flash.py", true, true},
+                                 {"Scope", "~/bin/scope.sh", false, false}};
+    s.saveAndRegenerate();
+    const auto again = ProjectSession::open(s.projectFile());
+    EXPECT_EQ(again.project().customButtons, s.project().customButtons);
+    EXPECT_TRUE(again.project().extra.empty()); // a key this version knows
+}
+
 // End-to-end: generated projects must actually build with gcc/g++.
 TEST_F(ProjectSessionTest, GeneratedCppProjectBuildsWithCMakeAndGxx) {
     auto s = ProjectSession::create(dir_, "built", ProjectTemplate::CppConsole);

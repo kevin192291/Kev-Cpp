@@ -307,6 +307,7 @@ MainWindow::~MainWindow() {
     locationsPopover_.unparent();
     fixesPopover_.unparent();
     tabPopover_.unparent();
+    customPopover_.unparent();
 }
 
 void MainWindow::closeWithoutQuestions() {
@@ -512,6 +513,10 @@ void MainWindow::buildActions() {
     add_action("show-env", [this, openPanel] { openPanel("env", *envPanel_); });
     add_action("show-traces", [this, openPanel] { openPanel("traces", *tracesPanel_); });
     add_action("show-deps", [this, openPanel] { openPanel("deps", *depsPanel_); });
+    add_action("custom-buttons", [this] { showCustomButtons(); });
+    add_action_with_parameter("custom-button", Glib::VARIANT_TYPE_INT32, [this](const Glib::VariantBase& v) {
+        runCustomButton(Glib::VariantBase::cast_dynamic<Glib::Variant<int>>(v).get());
+    });
     add_action("toolchain-info", [this] { showToolchainInfo(); });
     add_action("about", [this] { showAbout(); });
     add_action("check-updates", [this] { checkForUpdates(); });
@@ -553,8 +558,9 @@ void MainWindow::setupToolbar() {
     });
     // The build group is one of two boxes: the compiler's, or a web project's.
     toolbarGroups_ = {{"file", fileGroup_},   {"edit", editGroup_},       {"build", buildGroup_},
-                      {"build", webBuildGroup_}, {"debug", debugGroup_}, {"project", projectGroup_},
-                      {"web", webGroup_}};
+                      {"build", webBuildGroup_}, {"custom", customGroup_}, {"debug", debugGroup_},
+                      {"project", projectGroup_}, {"web", webGroup_}};
+    setupCustomButtons();
     updateToolbarRows();
     updateToolbar();
 }
@@ -593,6 +599,7 @@ void MainWindow::applyProfile() {
     projectTools_ = projectTools(profile_, web_);
     const ProjectTools& tools = projectTools_;
     for (auto& [id, box] : toolbarGroups_) {
+        if (box == customGroup_) continue; // shown when the project has buttons for it (refreshCustomButtons)
         const bool shown = toolbarGroupApplies(id, tools) && toolbarShown(id);
         // Of the build group's two boxes, the one for this kind of project.
         const bool mine = box == buildGroup_ ? tools.compiler : box == webBuildGroup_ ? tools.webBuild : true;
@@ -608,6 +615,7 @@ void MainWindow::applyProfile() {
     applyingProfile_ = true;
     configDrop_->set_selected(session_ && session_->project().ui.buildConfig == "Release" ? 1 : 0);
     applyingProfile_ = false;
+    refreshCustomButtons();
     // Debug starts gdb from Dev-C++'s tick, js-debug from the bug that's on the Debug tab.
     if (auto it = taskButtons_.find(Task::Debug); it != taskButtons_.end()) {
         if (tools.webBuild) it->second->setIcon("kevc-debug");
@@ -653,8 +661,12 @@ void MainWindow::updateMenus() {
     pick(projectMenu_, project);
     if (web) pick(executeMenu_, {executeWebSection_, executeWebBuildSection_, executeStopSection_});
     else pick(executeMenu_, {executeNativeSection_, executeNativeBuildSection_, executeStopSection_});
-    if (tools.devServer) pick(toolsMenu_, {toolsWebSection_, toolsSection_});
-    else pick(toolsMenu_, {toolsSection_});
+    // The project's custom buttons have a section of their own (refreshCustomButtons fills it).
+    std::vector<Glib::RefPtr<Gio::Menu>> toolsSections;
+    if (tools.devServer) toolsSections.push_back(toolsWebSection_);
+    if (toolsCustomSection_->get_n_items() > 0) toolsSections.push_back(toolsCustomSection_);
+    toolsSections.push_back(toolsSection_);
+    pick(toolsMenu_, toolsSections);
 
     // A menu with nothing to offer leaves the bar: Project until a folder is open, Execute until a
     // project that builds, Debug where there's no debugger (plain TypeScript too). Each comes back
@@ -2337,6 +2349,8 @@ void MainWindow::updateToolbar() {
     enable("show-env", projectTools_.svelteKit);
     enable("show-traces", projectTools_.svelteKit);
     enable("show-deps", projectTools_.packageJson);
+    enable("custom-buttons", session_ != nullptr);
+    updateCustomButtons();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -3419,9 +3433,12 @@ void MainWindow::syncBreakpoints(EditorTab* tab) {
 void MainWindow::saveProjectState() {
     if (folder_.empty()) return;
     for (EditorTab* tab : editors()) syncBreakpoints(tab); // marks move with edits
-    ProjectState state{breakpoints_, watches_->expressions(), valueWatchExpressions(), {}};
+    ProjectState state{breakpoints_, watches_->expressions(), valueWatchExpressions(), {}, {}};
     // A project without a .kevc (a web folder) keeps its look here instead.
-    if (session_ && session_->projectFile().empty()) state.ui = session_->project().ui;
+    if (session_ && session_->projectFile().empty()) {
+        state.ui = session_->project().ui;
+        state.customButtons = session_->project().customButtons;
+    }
     std::error_code ec;
     projectState_.save(fs::weakly_canonical(folder_, ec), state);
 }
@@ -3434,7 +3451,10 @@ void MainWindow::restoreProjectState() {
     for (const auto& expression : state.valueWatches) valueWatches_.push_back({expression, "placed when debugging starts", false});
     updateBreakpointsPanel();
     watches_->setExpressions(state.watches);
-    if (session_ && session_->projectFile().empty()) session_->project().ui = state.ui;
+    if (session_ && session_->projectFile().empty()) {
+        session_->project().ui = state.ui;
+        session_->project().customButtons = state.customButtons;
+    }
 }
 
 bool MainWindow::toolbarShown(const std::string& group) const {

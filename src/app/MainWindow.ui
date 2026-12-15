@@ -273,6 +273,69 @@
                     </child>
                   </object>
                 </child>
+                <child>
+                  <object class="GtkSeparator" id="customSeparator_">
+                    <property name="orientation">vertical</property>
+                    <property name="margin-start">4</property>
+                    <property name="margin-end">4</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkBox" id="customGroup_">
+                    <property name="spacing">4</property>
+                    <property name="valign">center</property>
+                    <child>
+                      <object class="GtkButton" id="customButton1_">
+                        <property name="label">Button 1</property>
+                        <property name="tooltip-text">The command this project's button 1 runs</property>
+                        <property name="focus-on-click">false</property>
+                        <style>
+                          <class name="kevc-custom-button"/>
+                        </style>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkButton" id="customButton2_">
+                        <property name="label">Button 2</property>
+                        <property name="tooltip-text">The command this project's button 2 runs</property>
+                        <property name="focus-on-click">false</property>
+                        <style>
+                          <class name="kevc-custom-button"/>
+                        </style>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkButton" id="customButton3_">
+                        <property name="label">Button 3</property>
+                        <property name="tooltip-text">The command this project's button 3 runs</property>
+                        <property name="focus-on-click">false</property>
+                        <style>
+                          <class name="kevc-custom-button"/>
+                        </style>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkButton" id="customButton4_">
+                        <property name="label">Button 4</property>
+                        <property name="tooltip-text">The command this project's button 4 runs</property>
+                        <property name="focus-on-click">false</property>
+                        <style>
+                          <class name="kevc-custom-button"/>
+                        </style>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkButton" id="customButton5_">
+                        <property name="label">Button 5</property>
+                        <property name="tooltip-text">The command this project's button 5 runs</property>
+                        <property name="focus-on-click">false</property>
+                        <style>
+                          <class name="kevc-custom-button"/>
+                        </style>
+                      </object>
+                    </child>
+                  </object>
+                </child>
               </object>
             </child>
             <child>
@@ -1247,7 +1310,18 @@
           <attribute name="hidden-when">action-disabled</attribute>
         </item>
       </section>
+      <section id="toolsCustomSection_">
+        <item>
+          <attribute name="label" translatable="yes">Button 1</attribute>
+          <attribute name="action">win.custom-button</attribute>
+          <attribute name="target" type="i">0</attribute>
+        </item>
+      </section>
       <section id="toolsSection_">
+        <item>
+          <attribute name="label" translatable="yes">Custom _Buttons…</attribute>
+          <attribute name="action">win.custom-buttons</attribute>
+        </item>
         <item>
           <attribute name="label" translatable="yes">_Toolchain Info</attribute>
           <attribute name="action">win.toolchain-info</attribute>
@@ -1409,6 +1483,14 @@
       <attribute name="label" translatable="yes">Break When Value C_hanges…</attribute>
       <attribute name="action">win.value-watch</attribute>
     </item>
+  </menu>
+  <menu id="customButtonMenu_">
+    <section>
+      <item>
+        <attribute name="label" translatable="yes">_Change Custom Buttons…</attribute>
+        <attribute name="action">win.custom-buttons</attribute>
+      </item>
+    </section>
   </menu>
   <menu id="tabMenu_">
     <section>

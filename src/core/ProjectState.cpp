@@ -60,6 +60,7 @@ ProjectState ProjectStateStore::load(const fs::path& root) const {
         for (const auto& w : *values)
             if (w.is_string() && !w.get<std::string>().empty()) state.valueWatches.push_back(w.get<std::string>());
     state.ui = uiFromJson(it->value("ui", json::object()));
+    state.customButtons = custom::fromJson(it->value("customButtons", json::array()));
     return state;
 }
 
@@ -73,17 +74,21 @@ void ProjectStateStore::save(const fs::path& root, const ProjectState& state, si
         breakpoints[inside ? rel.generic_string() : file.string()] = toJson(lines);
     }
     const json ui = uiToJson(state.ui);
-    if (breakpoints.empty() && state.watches.empty() && state.valueWatches.empty() && state.ui.empty()) {
+    const json buttons = custom::toJson(state.customButtons);
+    if (breakpoints.empty() && state.watches.empty() && state.valueWatches.empty() && state.ui.empty() &&
+        state.customButtons.empty()) {
         if (!data_.contains(key)) return;
         data_.erase(key);
     } else {
         json entry = {{"breakpoints", breakpoints}, {"watches", state.watches}, {"saved", ++counter_}};
         if (!state.valueWatches.empty()) entry["valueWatches"] = state.valueWatches;
         if (!state.ui.empty()) entry["ui"] = ui;
+        if (!state.customButtons.empty()) entry["customButtons"] = buttons;
         if (data_.contains(key) && data_[key].value("breakpoints", json::object()) == breakpoints &&
             data_[key].value("watches", json::array()) == json(state.watches) &&
             data_[key].value("valueWatches", json::array()) == json(state.valueWatches) &&
-            data_[key].value("ui", json::object()) == ui)
+            data_[key].value("ui", json::object()) == ui &&
+            data_[key].value("customButtons", json::array()) == buttons)
             return; // nothing new: don't rewrite the file
         data_[key] = std::move(entry);
     }

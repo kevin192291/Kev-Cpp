@@ -43,6 +43,13 @@ protected:
     Gtk::Button* webCheckButton_ = nullptr;
     Gtk::Button* webBuildButton_ = nullptr;
     Gtk::Button* webTestsButton_ = nullptr;
+    Gtk::Separator* customSeparator_ = nullptr;
+    Gtk::Box* customGroup_ = nullptr;
+    Gtk::Button* customButton1_ = nullptr;
+    Gtk::Button* customButton2_ = nullptr;
+    Gtk::Button* customButton3_ = nullptr;
+    Gtk::Button* customButton4_ = nullptr;
+    Gtk::Button* customButton5_ = nullptr;
     Gtk::Separator* debugSeparator_ = nullptr;
     Gtk::Box* debugGroup_ = nullptr;
     Gtk::Button* debugButton_ = nullptr;
@@ -105,12 +112,14 @@ protected:
     Glib::RefPtr<Gio::Menu> debugMenu_;
     Glib::RefPtr<Gio::Menu> toolsMenu_;
     Glib::RefPtr<Gio::Menu> toolsWebSection_;
+    Glib::RefPtr<Gio::Menu> toolsCustomSection_;
     Glib::RefPtr<Gio::Menu> toolsSection_;
     Glib::RefPtr<Gio::Menu> editorMenu_;
     Glib::RefPtr<Gio::Menu> editorBoilerplateMenu_;
     Glib::RefPtr<Gio::Menu> cppEditorMenu_;
     Glib::RefPtr<Gio::Menu> cppEditorBoilerplateMenu_;
     Glib::RefPtr<Gio::Menu> gutterMenu_;
+    Glib::RefPtr<Gio::Menu> customButtonMenu_;
     Glib::RefPtr<Gio::Menu> tabMenu_;
 
     // The signal handlers named in the design: override them in MainWindow.

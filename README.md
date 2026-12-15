@@ -244,6 +244,16 @@ replaces the program, its bundled tools and the menu entry, and installs any mis
   and Vulnerable Packages (or all three from View → Panels). With nothing or a plain folder open,
   only the file and edit buttons and the Terminal show; the Project, Execute and Debug menus arrive
   with a project that uses them.
+- **Custom buttons** (Tools → Custom Buttons…, or right-click one of them): up to five buttons of
+  the project's own, shown as outlined text at the end of the toolbar's top row and listed in the
+  Tools menu. Each has a text and a command line, run with `/bin/sh` in the project folder, so
+  `python3 ./tools/flash.py` and `~/bin/deploy.sh` mean what they would in a terminal there; a button
+  left without text is named after its script. Output goes to the Run tab (the button turns blue while
+  it runs; click it again or press Ctrl+F2 to stop it), or, with its Run tab box unticked, the program
+  starts on its own, for programs with a window of their own, and keeps running after Kev-C++ closes.
+  Untick Toolbar to keep a button in the Tools menu only. The buttons are saved in the project's
+  `.kevc` (`customButtons`), so they go with it to other computers; a web folder opened from its
+  `package.json` has no `.kevc`, so its buttons are kept on this computer only.
 - **Toolchain Info** (Tools menu): the programs Kev-C++ uses, where each one is and its version. With
   a project open, the tools that project uses come first: a web project's list starts with node, its
   package manager, Vite, the type checker, the language servers and the debugger, and says which

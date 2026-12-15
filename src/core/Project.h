@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/CustomButtons.h"
+
 #include <nlohmann/json.hpp>
 
 #include <filesystem>
@@ -72,6 +74,9 @@ struct Project {
     bool staticRuntime = false; // -static-libstdc++ -static-libgcc
     std::vector<Package> packages;
     ProjectUi ui;
+    // The project's own toolbar buttons (Tools → Custom Buttons), at most custom::kMaxButtons. A key
+    // of its own rather than part of "ui": an older Kev-C++ keeps keys it doesn't know (`extra`).
+    std::vector<CustomButton> customButtons;
     // Top-level .kevc keys this version doesn't use (as JSON text), written back on save so a
     // project saved by an older Kev-C++ keeps what a newer one added.
     std::map<std::string, std::string> extra;

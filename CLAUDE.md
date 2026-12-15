@@ -8,7 +8,7 @@ The project is called Kev-C++ (Kev-Cpp in file and repo names), never Dev-K++.
 ## Build & test
 
 ```sh
-cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build   # 349 tests
+cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build   # 355 tests
 ./install.sh    # Release build in build/release → ~/.local, updates the copy in the applications menu
 ```
 
@@ -60,12 +60,14 @@ verified by driving the real app (see "GUI testing").
   actions), `Boilerplate` (the Boilerplate menu: snippet folders merged into a tree, headers,
   placeholders, indentation, which files a snippet fits, missing #includes, the installed SFML's
   snippets, Save Selection's path, a project's own languages first), `Tabs` (which editor tabs each
-  Close choice of the tabs' right-click menu closes, the unsaved-changes question), `DockLayout` (the
-  bottom dock's height, which dock tabs keep their names when they don't all fit, where a reopened
+  Close choice of the tabs' right-click menu closes, the unsaved-changes question), `CustomButtons` (Tools → Custom
+  Buttons: the model saved in the .kevc, a button's text from its command, the dialog's rows, `/bin/sh -c`),
+  `DockLayout` (the bottom dock's height, which dock tabs keep their names when they don't all fit, where a reopened
   panel's tab goes), `StatusText` (the status bar's wording: "1 error", Ln/Col, the project chip).
 - `src/app/` — `Application` (startup, toolchain check, accelerators, CSS, icon, the splash), `MainWindow`
   (everything wired together: actions, build/run, debugging, IntelliSense, dev server; its frame and
-  menus are `MainWindow.ui`; MainWindowBoilerplate.cpp holds the Boilerplate menu's side).
+  menus are `MainWindow.ui`; MainWindowBoilerplate.cpp holds the Boilerplate menu's side,
+  MainWindowCustomButtons.cpp the custom buttons).
 - `src/editor/` EditorTab (GtkSourceView; breakpoints = source marks), CppIndenter (the
   GtkSourceIndenter for C/C++ files, using core/CppStyle), CodeFormatter (Edit → Auto Format),
   ProjectTree (with Go to File search, context menu, drag and drop), SymbolsPanel, and DocumentPage,
@@ -90,7 +92,8 @@ verified by driving the real app (see "GUI testing").
 - `src/terminal/` TerminalPane (the Run and Terminal tabs: a VteTerminal running the shell or a
   program, one child at a time).
 - `src/ui/` Dialogs (promptText/askChoice/showError/showInfo on MessageDialog, Kev-C++'s one message
-  box; closeOnEscape, deleteWhenHidden), AboutWindow, PreferencesDialog (View → Preferences: the
+  box; closeOnEscape, deleteWhenHidden), AboutWindow, CustomButtonsDialog (Tools → Custom Buttons),
+  PreferencesDialog (View → Preferences: the
   editors' font), ToolchainWindow, ServersWindow (Tools → Running Servers), NewProjectDialog, ProjectOptionsDialog (compiler/linker/packages), DockManager (panels docked
   bottom/right/floating or closed, tab names that give way to icons, the bottom dock's height; layout in
   `~/.config/kev-cpp/layout.json`), IconWidgets (TaskButton: makes a
@@ -281,6 +284,22 @@ verified by driving the real app (see "GUI testing").
   drag goes on as the new height), `show()` (builds, runs, debugging). Right-clicks and tab drops only
   `select()`. `bottomCollapsed` in layout.json; Reset Panel Layout opens it. Closing with the focus
   in the dock moves it to the editor (after any menu choice GTK keeps the focus on the menu bar).
+- **Custom buttons** (the user's request: up to five text buttons with a border on the toolbar's top
+  row, each running a command like `python3 ./tools/x.py` or `~/kevin/app.sh`, saved in the .kevc so
+  they travel): `Project::customButtons`, a top-level `customButtons` key rather than part of "ui",
+  because an older Kev-C++ keeps unknown top-level keys (`extra`) but drops unknown "ui" ones. A web
+  folder without a .kevc keeps them in ProjectState, like its ProjectUi; plain folders have none (the
+  item is greyed out without a project). The design holds five buttons (`customButton1_`…`5_`, class
+  `kevc-custom-button`, outlined in the theme CSS) in `customGroup_` at the end of the top row, an
+  entry in toolbarGroups_ that applyProfile skips (shown when a button is on the toolbar), plus
+  `toolsCustomSection_` (one item per button, `win.custom-button(i)`; labels double '_') and
+  `customButtonMenu_` (their right-click menu). Commands run as `/bin/sh -c` in the project root (the
+  same on any computer). In the Run tab (default) the button is `kevc-running` (accent) while its
+  command runs and a second click stops it; a busy Run tab asks "Stop X and run Y?" (TerminalPane
+  drops the replaced child's onExit, so programTask_ and customRunning_ are reset first), and a gdb
+  session refuses (the Run tab is the inferior's pty). Unticked: g_spawn_async with setsid() as child
+  setup, so it outlives Kev-C++ and isn't stopped with the IDE's children; a non-zero exit is reported
+  in the status bar (127 = command not found).
 - **Status bar** (`statusBar_`): `status_`, then `cursorLabel_` (Ln/Col and the selection's length
   from `EditorTab::signalCursorMoved`, hidden when the current page isn't an editor) and
   `projectChip_` (`updateTitle()`, which applyProfile and the Debug/Release list call: name, kind,

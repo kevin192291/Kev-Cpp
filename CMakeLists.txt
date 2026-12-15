@@ -27,6 +27,7 @@ add_library(kevc_core STATIC
   src/core/BuildPlan.cpp
   src/core/Comments.cpp
   src/core/CppStyle.cpp
+  src/core/CustomButtons.cpp
   src/core/Dap.cpp
   src/core/Diagnostics.cpp
   src/core/DockLayout.cpp
@@ -100,6 +101,7 @@ add_executable(kev-cpp
   src/app/BuildInfo.cpp
   src/app/MainWindow.cpp
   src/app/MainWindowBoilerplate.cpp
+  src/app/MainWindowCustomButtons.cpp
   src/app/MainWindow.ui.cpp
   src/build/BuildRunner.cpp
   src/build/CompilerPanel.cpp
@@ -145,6 +147,8 @@ add_executable(kev-cpp
   src/ui/AboutWindow.cpp
   src/ui/AboutWindow.ui.cpp
   src/ui/Dialogs.cpp
+  src/ui/CustomButtonsDialog.cpp
+  src/ui/CustomButtonsDialog.ui.cpp
   src/ui/DependenciesPanel.cpp
   src/ui/DependenciesPanel.ui.cpp
   src/ui/DevServerPanel.cpp
