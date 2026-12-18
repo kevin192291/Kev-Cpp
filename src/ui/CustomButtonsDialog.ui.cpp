@@ -74,9 +74,9 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="label">Run tab</property>
+                <property name="label">Output tab</property>
                 <property name="xalign">0</property>
-                <property name="tooltip-text">Show its output in the Run tab, where Ctrl+F2 stops it. Untick it for a program with a window of its own: it then runs on its own, and the Run tab stays free.</property>
+                <property name="tooltip-text">Show its output in a tab named after the button, where it runs until it ends or the button is clicked again. The Run tab stays free for your program. Untick it for a program that should keep running after Kev-C++ closes: it then runs on its own, with no output shown.</property>
                 <style>
                   <class name="dim-label"/>
                 </style>
@@ -134,10 +134,10 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
               </object>
             </child>
             <child>
-              <object class="GtkCheckButton" id="inRunTab1_">
+              <object class="GtkCheckButton" id="showOutput1_">
                 <property name="active">true</property>
                 <property name="halign">center</property>
-                <property name="tooltip-text">Show its output in the Run tab, where Ctrl+F2 stops it. Untick it for a program with a window of its own: it then runs on its own, and the Run tab stays free.</property>
+                <property name="tooltip-text">Show its output in a tab named after the button, where it runs until it ends or the button is clicked again. The Run tab stays free for your program. Untick it for a program that should keep running after Kev-C++ closes: it then runs on its own, with no output shown.</property>
                 <layout>
                   <property name="column">4</property>
                   <property name="row">1</property>
@@ -192,10 +192,10 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
               </object>
             </child>
             <child>
-              <object class="GtkCheckButton" id="inRunTab2_">
+              <object class="GtkCheckButton" id="showOutput2_">
                 <property name="active">true</property>
                 <property name="halign">center</property>
-                <property name="tooltip-text">Show its output in the Run tab, where Ctrl+F2 stops it. Untick it for a program with a window of its own: it then runs on its own, and the Run tab stays free.</property>
+                <property name="tooltip-text">Show its output in a tab named after the button, where it runs until it ends or the button is clicked again. The Run tab stays free for your program. Untick it for a program that should keep running after Kev-C++ closes: it then runs on its own, with no output shown.</property>
                 <layout>
                   <property name="column">4</property>
                   <property name="row">2</property>
@@ -248,10 +248,10 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
               </object>
             </child>
             <child>
-              <object class="GtkCheckButton" id="inRunTab3_">
+              <object class="GtkCheckButton" id="showOutput3_">
                 <property name="active">true</property>
                 <property name="halign">center</property>
-                <property name="tooltip-text">Show its output in the Run tab, where Ctrl+F2 stops it. Untick it for a program with a window of its own: it then runs on its own, and the Run tab stays free.</property>
+                <property name="tooltip-text">Show its output in a tab named after the button, where it runs until it ends or the button is clicked again. The Run tab stays free for your program. Untick it for a program that should keep running after Kev-C++ closes: it then runs on its own, with no output shown.</property>
                 <layout>
                   <property name="column">4</property>
                   <property name="row">3</property>
@@ -304,10 +304,10 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
               </object>
             </child>
             <child>
-              <object class="GtkCheckButton" id="inRunTab4_">
+              <object class="GtkCheckButton" id="showOutput4_">
                 <property name="active">true</property>
                 <property name="halign">center</property>
-                <property name="tooltip-text">Show its output in the Run tab, where Ctrl+F2 stops it. Untick it for a program with a window of its own: it then runs on its own, and the Run tab stays free.</property>
+                <property name="tooltip-text">Show its output in a tab named after the button, where it runs until it ends or the button is clicked again. The Run tab stays free for your program. Untick it for a program that should keep running after Kev-C++ closes: it then runs on its own, with no output shown.</property>
                 <layout>
                   <property name="column">4</property>
                   <property name="row">4</property>
@@ -360,10 +360,10 @@ const char* const kUi = R"__kevc_ui__(<?xml version="1.0" encoding="UTF-8"?>
               </object>
             </child>
             <child>
-              <object class="GtkCheckButton" id="inRunTab5_">
+              <object class="GtkCheckButton" id="showOutput5_">
                 <property name="active">true</property>
                 <property name="halign">center</property>
-                <property name="tooltip-text">Show its output in the Run tab, where Ctrl+F2 stops it. Untick it for a program with a window of its own: it then runs on its own, and the Run tab stays free.</property>
+                <property name="tooltip-text">Show its output in a tab named after the button, where it runs until it ends or the button is clicked again. The Run tab stays free for your program. Untick it for a program that should keep running after Kev-C++ closes: it then runs on its own, with no output shown.</property>
                 <layout>
                   <property name="column">4</property>
                   <property name="row">5</property>
@@ -431,23 +431,23 @@ CustomButtonsDialogUi::CustomButtonsDialogUi(BaseObjectType* object, const Glib:
     text1_ = builder->get_widget<Gtk::Entry>("text1_");
     command1_ = builder->get_widget<Gtk::Entry>("command1_");
     onToolbar1_ = builder->get_widget<Gtk::CheckButton>("onToolbar1_");
-    inRunTab1_ = builder->get_widget<Gtk::CheckButton>("inRunTab1_");
+    showOutput1_ = builder->get_widget<Gtk::CheckButton>("showOutput1_");
     text2_ = builder->get_widget<Gtk::Entry>("text2_");
     command2_ = builder->get_widget<Gtk::Entry>("command2_");
     onToolbar2_ = builder->get_widget<Gtk::CheckButton>("onToolbar2_");
-    inRunTab2_ = builder->get_widget<Gtk::CheckButton>("inRunTab2_");
+    showOutput2_ = builder->get_widget<Gtk::CheckButton>("showOutput2_");
     text3_ = builder->get_widget<Gtk::Entry>("text3_");
     command3_ = builder->get_widget<Gtk::Entry>("command3_");
     onToolbar3_ = builder->get_widget<Gtk::CheckButton>("onToolbar3_");
-    inRunTab3_ = builder->get_widget<Gtk::CheckButton>("inRunTab3_");
+    showOutput3_ = builder->get_widget<Gtk::CheckButton>("showOutput3_");
     text4_ = builder->get_widget<Gtk::Entry>("text4_");
     command4_ = builder->get_widget<Gtk::Entry>("command4_");
     onToolbar4_ = builder->get_widget<Gtk::CheckButton>("onToolbar4_");
-    inRunTab4_ = builder->get_widget<Gtk::CheckButton>("inRunTab4_");
+    showOutput4_ = builder->get_widget<Gtk::CheckButton>("showOutput4_");
     text5_ = builder->get_widget<Gtk::Entry>("text5_");
     command5_ = builder->get_widget<Gtk::Entry>("command5_");
     onToolbar5_ = builder->get_widget<Gtk::CheckButton>("onToolbar5_");
-    inRunTab5_ = builder->get_widget<Gtk::CheckButton>("inRunTab5_");
+    showOutput5_ = builder->get_widget<Gtk::CheckButton>("showOutput5_");
     where_ = builder->get_widget<Gtk::Label>("where_");
     error_ = builder->get_widget<Gtk::Label>("error_");
     cancel_ = builder->get_widget<Gtk::Button>("cancel_");

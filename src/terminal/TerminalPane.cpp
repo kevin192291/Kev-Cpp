@@ -54,7 +54,7 @@ std::string describeStatus(int status) {
 } // namespace
 
 TerminalPane::TerminalPane(BaseObjectType* object, const Glib::RefPtr<Gtk::Builder>& builder)
-    : TerminalPaneUi(object, builder), terminal_(VTE_TERMINAL(vte_->gobj())),
+    : TerminalPaneUi(object, builder), terminal_(VTE_TERMINAL(g_object_ref(vte_->gobj()))),
       self_(std::make_shared<TerminalPane*>(this)) {
     PangoFontDescription* font = pango_font_description_from_string("DejaVu Sans Mono 10");
     vte_terminal_set_font(terminal_, font);
@@ -87,6 +87,11 @@ TerminalPane::~TerminalPane() {
     g_signal_handlers_disconnect_by_data(terminal_, this);
     pending_.reset();
     signalChild();
+    // Our reference kept the terminal alive until now. A VteTerminal that goes kills its child and
+    // reports child-exited on the spot: while the pane was being disposed (it unparents the terminal
+    // before this runs), that report reached onExit handlers whose window was already gone, and closing
+    // Kev-C++ with a program in the Run tab crashed.
+    g_object_unref(terminal_);
 }
 
 void TerminalPane::startShell(const std::filesystem::path& cwd) {

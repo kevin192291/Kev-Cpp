@@ -4,7 +4,6 @@
 #include "app/MainWindow.h"
 
 #include "ui/CustomButtonsDialog.h"
-#include "ui/Dialogs.h"
 
 #include <glib.h>
 #include <sys/wait.h>
@@ -97,13 +96,26 @@ void MainWindow::refreshCustomButtons() {
 void MainWindow::updateCustomButtons() {
     if (customButtonWidgets_[0] == nullptr) return; // still building the window
     const auto& buttons = customButtons();
-    const bool running = customRunning_ >= 0 && runConsole_->childRunning() && customRunningRoot_ == folder_;
+    const auto tabs = customOutputTabs();
     for (size_t i = 0; i < customButtonWidgets_.size() && i < buttons.size(); ++i) {
         Gtk::Button* widget = customButtonWidgets_[i];
-        const bool mine = running && customRunning_ == int(i);
-        if (mine) widget->add_css_class("kevc-running");
+        const bool running = custom::runningTab(tabs, buttons[i].command, folder_) >= 0;
+        if (running) widget->add_css_class("kevc-running");
         else widget->remove_css_class("kevc-running");
-        widget->set_tooltip_text(custom::tooltip(buttons[i], mine));
+        widget->set_tooltip_text(custom::tooltip(buttons[i], running));
+    }
+}
+
+std::vector<custom::OutputTab> MainWindow::customOutputTabs() const {
+    std::vector<custom::OutputTab> tabs;
+    for (const auto& out : customOutputs_) tabs.push_back({out.command, out.root, out.pane->childRunning()});
+    return tabs;
+}
+
+void MainWindow::closeCustomOutputs() {
+    for (auto& out : customOutputs_) {
+        if (out.pane->childRunning()) out.pane->stopChild();
+        docks_->setClosed(out.id, true); // a click on its button brings it back
     }
 }
 
@@ -137,51 +149,41 @@ void MainWindow::runCustomButton(int index) {
     const auto& buttons = customButtons();
     if (!session_ || index < 0 || index >= int(buttons.size())) return;
     const CustomButton button = buttons[index];
-    if (!button.inRunTab) {
+    // A second click on a running button stops it, as the Run button's Stop does. Each button's output
+    // has a tab of its own, so the Run tab stays free: a tool such as a tilemap editor stays open while
+    // the program is built, run and debugged.
+    const custom::Click click = custom::click(customOutputTabs(), button.command, folder_);
+    if (click.stop) {
+        customOutputs_[click.tab].pane->stopChild();
+        setStatus("Stopping " + button.text + "…");
+        return;
+    }
+    if (!button.showOutput) {
         launchCustomButton(button);
         return;
     }
-    const bool busy = runConsole_->childRunning();
-    // A second click on a running button stops it, as the Run button's Stop does.
-    if (busy && customRunning_ == index && customRunningRoot_ == folder_) {
-        runConsole_->stopChild();
-        return;
-    }
-    if (debugger_) {
-        setStatus("The Run tab is the debugged program's terminal: stop debugging first (Shift+F5)");
-        return;
-    }
-    if (!busy) {
-        startCustomButtonInRunTab(index, button);
-        return;
-    }
-    const std::string running = customRunning_ >= 0 && customRunningRoot_ == folder_ &&
-                                         customRunning_ < int(buttons.size())
-                                     ? buttons[customRunning_].text
-                                     : runConsole_->busyWith();
-    const std::string question =
-        "Stop " + (running.empty() ? std::string("what's running") : running) + " and run " + button.text + "?";
-    askChoice(*this, question,
-              "The Run tab runs one program at a time. Untick a button's Run tab box (Tools → Custom Buttons) to start "
-              "it on its own instead.",
-              {"Stop and Run", "Cancel"}, 1, 0, [this, index, button](int choice) {
-                  if (choice == 0 && session_) startCustomButtonInRunTab(index, button);
-              });
+    runCustomButtonInTab(button, click.tab);
 }
 
-void MainWindow::startCustomButtonInRunTab(int index, const CustomButton& button) {
-    // The Run tab stops what runs there first; its own end-of-run report is replaced by this one's.
-    programTask_ = Task::None;
-    customRunning_ = index;
-    customRunningRoot_ = folder_;
-    showBottomPage(*runConsole_);
-    runConsole_->runProgram(custom::shellCommand(button.command), session_->root(),
-                            [this, text = button.text](const std::string& outcome) {
-                                customRunning_ = -1;
-                                setStatus(text + ": " + outcome);
-                                updateToolbar();
-                            });
-    runConsole_->focusTerminal();
+void MainWindow::runCustomButtonInTab(const CustomButton& button, int tab) {
+    if (tab < 0) {
+        CustomOutput out{TerminalPane::create(), "custom-" + std::to_string(customOutputs_.size() + 1), {}, {}};
+        docks_->add(out.id, button.text, *out.pane, "kevc-terminal", false);
+        customOutputs_.push_back(std::move(out));
+        tab = int(customOutputs_.size()) - 1;
+    }
+    CustomOutput& out = customOutputs_[tab];
+    out.command = button.command;
+    out.root = folder_;
+    docks_->setTitle(out.id, button.text);
+    showBottomPage(*out.pane);
+    out.pane->runProgram(custom::shellCommand(button.command), session_->root(),
+                         [this, text = button.text, root = folder_](const std::string& outcome) {
+                             // Stopped because its project closed: the status bar has moved on.
+                             if (root == folder_) setStatus(text + ": " + outcome);
+                             updateToolbar();
+                         });
+    out.pane->focusTerminal();
     setStatus("Running " + button.command + "…");
     updateToolbar();
 }
@@ -212,7 +214,7 @@ void MainWindow::launchCustomButton(const CustomButton& button) {
             if (alive.expired()) return;
             if (!(WIFEXITED(status) && WEXITSTATUS(status) == 0))
                 setStatus(text + " failed: " + exitReason(status) +
-                          ". Tick its Run tab box (Tools → Custom Buttons) to see its output");
+                          ". Tick its Output tab box (Tools → Custom Buttons) to see its output");
         },
         pid);
     setStatus("Started " + button.text + " (" + button.command + ")");

@@ -248,9 +248,12 @@ replaces the program, its bundled tools and the menu entry, and installs any mis
   the project's own, shown as outlined text at the end of the toolbar's top row and listed in the
   Tools menu. Each has a text and a command line, run with `/bin/sh` in the project folder, so
   `python3 ./tools/flash.py` and `~/bin/deploy.sh` mean what they would in a terminal there; a button
-  left without text is named after its script. Output goes to the Run tab (the button turns blue while
-  it runs; click it again or press Ctrl+F2 to stop it), or, with its Run tab box unticked, the program
-  starts on its own, for programs with a window of their own, and keeps running after Kev-C++ closes.
+  left without text is named after its script. Its output goes to a tab of its own in the bottom dock,
+  named after the button (the button turns blue while it runs; click it again to stop it). The Run
+  tab stays free, so a tool such as a tilemap editor stays open while your program is built, run and
+  debugged, and several buttons can run at once. With its Output tab box unticked, the program starts
+  on its own with no output shown, and keeps running after Kev-C++ closes. Closing the project stops
+  what its buttons started in their tabs.
   Untick Toolbar to keep a button in the Tools menu only. The buttons are saved in the project's
   `.kevc` (`customButtons`), so they go with it to other computers; a web folder opened from its
   `package.json` has no `.kevc`, so its buttons are kept on this computer only.

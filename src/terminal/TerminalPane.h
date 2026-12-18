@@ -66,7 +66,7 @@ private:
     static void onSpawned(VteTerminal*, GPid pid, GError* error, gpointer data);
     static void onChildExited(VteTerminal*, int status, gpointer self);
 
-    VteTerminal* terminal_ = nullptr;
+    VteTerminal* terminal_ = nullptr; // a reference of our own: see the destructor
     State state_ = State::Idle;
     GPid pid_ = -1;
     bool shellMode_ = false;    // restart the shell when it exits

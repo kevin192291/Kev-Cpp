@@ -291,12 +291,15 @@ private:
     const std::vector<CustomButton>& customButtons() const;
     void setupCustomButtons();   // the design's five buttons and their right-click menu
     void refreshCustomButtons(); // the toolbar's buttons and the Tools menu's items from the project's list
-    void updateCustomButtons();  // which one shows that its command is running in the Run tab
+    void updateCustomButtons();  // which ones show that their command is running
     void showCustomButtons();    // the dialog
-    // A button's click: runs its command (in the Run tab or on its own), or stops it if it's running.
+    // A button's click: runs its command (in its output tab or on its own), or stops it if it's running.
     void runCustomButton(int index);
-    void startCustomButtonInRunTab(int index, const CustomButton& button);
+    // Runs a button's command in output tab `tab` of customOutputs_, or in a new one (-1).
+    void runCustomButtonInTab(const CustomButton& button, int tab);
     void launchCustomButton(const CustomButton& button);
+    std::vector<custom::OutputTab> customOutputTabs() const;
+    void closeCustomOutputs(); // with the project: their commands stop and their tabs close
 
     void showToolchainInfo();
     // Help → Check for Updates: the latest GitHub release, downloaded and installed over this one.
@@ -456,9 +459,15 @@ private:
     std::unique_ptr<TaskButton> continueTask_; // Continue while paused, Pause while the program runs
     std::array<Gtk::Button*, custom::kMaxButtons> customButtonWidgets_{}; // the design's customButton1_…5_
     Gtk::PopoverMenu customPopover_; // a custom button's right-click menu (the design's customButtonMenu_)
-    // The custom button whose command runs in the Run tab (-1: none), and the project it's from.
-    int customRunning_ = -1;
-    std::filesystem::path customRunningRoot_;
+    // The tabs showing custom buttons' output, in the bottom dock unless moved. Each is made the first
+    // time it's needed and kept for the session, so a button runs again where its tab was put.
+    struct CustomOutput {
+        Glib::RefPtr<TerminalPane> pane;
+        std::string id;             // its panel's: custom-1, custom-2, …
+        std::string command;        // what it runs or ran last
+        std::filesystem::path root; // the project that's from
+    };
+    std::vector<CustomOutput> customOutputs_;
 
     BuildRunner build_;
     Task buildTask_ = Task::None;   // which button started the running build

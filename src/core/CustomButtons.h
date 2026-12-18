@@ -3,6 +3,7 @@
 #include <nlohmann/json.hpp>
 
 #include <cstddef>
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -15,9 +16,11 @@ struct CustomButton {
     std::string text;
     std::string command;
     bool onToolbar = true; // else only in the Tools menu
-    // The command's output shows in the Run tab, where it can be stopped. Off for a program with a
-    // window of its own: it runs on its own, outliving Kev-C++, and the Run tab stays free.
-    bool inRunTab = true;
+    // The command's output shows in a tab of its own, named after the button, where it runs until it
+    // ends or the button is clicked again; the Run tab stays free for the project's program, so a tool
+    // (a tilemap editor) can stay open while the program is run and debugged. Off: it runs on its own,
+    // with no output shown, and outlives Kev-C++.
+    bool showOutput = true;
 
     bool operator==(const CustomButton&) const = default;
 };
@@ -48,6 +51,28 @@ std::vector<std::string> shellCommand(const std::string& command);
 
 // The button's tooltip: what it runs and where its output goes, or how to stop it while it runs.
 std::string tooltip(const CustomButton& button, bool running);
+
+// A tab showing a button's output: the command it runs or last ran, the project it's from, and
+// whether that still runs.
+struct OutputTab {
+    std::string command;
+    std::filesystem::path root;
+    bool running = false;
+};
+
+// The tab running `command` from the project at `root`, or -1.
+int runningTab(const std::vector<OutputTab>& tabs, const std::string& command, const std::filesystem::path& root);
+
+// What a click on a button that shows its output does. A running command is stopped; otherwise it
+// runs in the tab it ran in last, keeping its place in the docks, else in a tab of another project's
+// (closed: its output is of no use), else in a new tab (`tab` -1) while there are fewer than
+// kMaxButtons, else in the first tab whose command has ended. Never in a tab that's running something.
+struct Click {
+    bool stop = false;
+    int tab = -1;
+    bool operator==(const Click&) const = default;
+};
+Click click(const std::vector<OutputTab>& tabs, const std::string& command, const std::filesystem::path& root);
 
 } // namespace custom
 } // namespace kevc

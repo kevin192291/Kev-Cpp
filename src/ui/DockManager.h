@@ -28,8 +28,11 @@ public:
     // being laid out, and the dock itself hasn't been yet); -1 otherwise.
     void widthChanged(int bottomWidth = -1);
 
-    // `icon` is a kevc-* icon name, shown on the panel's tab.
-    void add(const std::string& id, const Glib::ustring& title, Gtk::Widget& widget, const char* icon);
+    // `icon` is a kevc-* icon name, shown on the panel's tab. A panel that isn't `remembered` (a custom
+    // button's output, made when it first runs) isn't in panels() and its place isn't saved: it comes
+    // in the bottom dock, and stays wherever it's moved for the rest of the session.
+    void add(const std::string& id, const Glib::ustring& title, Gtk::Widget& widget, const char* icon,
+             bool remembered = true);
     // A panel's name on its tab (the Compiler tab is Problems in a web project).
     void setTitle(const std::string& id, const Glib::ustring& title);
     void move(Gtk::Widget& widget, Area area);
@@ -45,7 +48,7 @@ public:
     // Closed panels leave their dock; reopening one puts it back where it was.
     void setClosed(const std::string& id, bool closed);
     bool closed(const std::string& id) const;
-    // Panel ids and titles, in the order they were added (for View → Panels).
+    // Remembered panels' ids and titles, in the order they were added (for View → Panels).
     std::vector<std::pair<std::string, Glib::ustring>> panels() const;
     // A panel was closed or reopened, by its tab menu (byUser) or by code such as show().
     sigc::signal<void(const std::string& id, bool closed, bool byUser)>& signalClosedChanged() { return closedChanged_; }
@@ -67,6 +70,7 @@ private:
         Gtk::MenuButton* tabMenu = nullptr;
         bool closed = false; // out of every dock; we hold a reference so it isn't destroyed
         Area lastArea = Area::Bottom; // where a closed panel comes back
+        bool remembered = true;       // in layout.json and View → Panels
     };
     struct Floating {
         Gtk::Window* window;

@@ -36,7 +36,7 @@ private:
         Gtk::Entry* text;
         Gtk::Entry* command;
         Gtk::CheckButton* onToolbar;
-        Gtk::CheckButton* inRunTab;
+        Gtk::CheckButton* showOutput;
     };
 
     std::array<Row, custom::kMaxButtons> rows_;

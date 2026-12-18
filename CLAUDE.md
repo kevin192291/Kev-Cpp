@@ -8,7 +8,7 @@ The project is called Kev-C++ (Kev-Cpp in file and repo names), never Dev-K++.
 ## Build & test
 
 ```sh
-cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build   # 355 tests
+cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build   # 356 tests
 ./install.sh    # Release build in build/release → ~/.local, updates the copy in the applications menu
 ```
 
@@ -294,12 +294,17 @@ verified by driving the real app (see "GUI testing").
   entry in toolbarGroups_ that applyProfile skips (shown when a button is on the toolbar), plus
   `toolsCustomSection_` (one item per button, `win.custom-button(i)`; labels double '_') and
   `customButtonMenu_` (their right-click menu). Commands run as `/bin/sh -c` in the project root (the
-  same on any computer). In the Run tab (default) the button is `kevc-running` (accent) while its
-  command runs and a second click stops it; a busy Run tab asks "Stop X and run Y?" (TerminalPane
-  drops the replaced child's onExit, so programTask_ and customRunning_ are reset first), and a gdb
-  session refuses (the Run tab is the inferior's pty). Unticked: g_spawn_async with setsid() as child
-  setup, so it outlives Kev-C++ and isn't stopped with the IDE's children; a non-zero exit is reported
-  in the status bar (127 = command not found).
+  same on any computer). Output tab ticked (default, `showOutput`; .kevc files from before say
+  `inRunTab`): each button runs in a TerminalPane of its own (`customOutputs_`), a bottom-dock panel
+  titled with the button's text, made on first use and kept for the session (`DockManager::add` with
+  `remembered` false: not in View → Panels, place not saved, skipped by applyProfile's loop and the
+  per-profile shown/hidden settings). It used to be the Run tab, which holds one program, so a tool like
+  the user's tilemap editor blocked F9/F5 (the user's request: tool and program at once). Which tab a
+  click uses is `custom::click` (stop the one running that command; else its last tab; else a closed
+  project's; else a new one below five; else the first ended one). The button is `kevc-running`
+  (accent) while its command runs. closeProject stops them and closes their tabs. Unticked:
+  g_spawn_async with setsid() as child setup, so it outlives Kev-C++ and isn't stopped with the IDE's
+  children; a non-zero exit is reported in the status bar (127 = command not found).
 - **Status bar** (`statusBar_`): `status_`, then `cursorLabel_` (Ln/Col and the selection's length
   from `EditorTab::signalCursorMoved`, hidden when the current page isn't an editor) and
   `projectChip_` (`updateTitle()`, which applyProfile and the Debug/Release list call: name, kind,
@@ -639,7 +644,10 @@ verified by driving the real app (see "GUI testing").
 - **Panes**: the middle column (editor + bottom dock) can't be shrunk below its minimum; GTK would
   draw it at that width anyway, cut off on the left. The docks give way.
 - **Async safety**: callbacks from gdb/LSP/processes capture a `weak_ptr` token, never raw `this`
-  alone (`sigc::track_obj` only protects sigc slots, not `std::function`). BackgroundJob's posts may
+  alone (`sigc::track_obj` only protects sigc slots, not `std::function`). TerminalPane holds a
+  reference of its own to its VteTerminal, dropped last in its destructor: a VteTerminal disposed with
+  a child running kills it and emits child-exited on the spot, which reached MainWindow's onExit
+  handlers after the window was gone (a segfault on quitting with a program in the Run tab). BackgroundJob's posts may
   capture `this`: they're dropped once the job is cancelled, and its owner's destructor cancels it.
 
 ## GUI testing (important)

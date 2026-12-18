@@ -946,7 +946,8 @@ void MainWindow::setupBottomDock() {
     dockToggles_.push_back(followBottom);
     followBottom();
     docks_->signalClosedChanged().connect([this](const std::string& id, bool closed, bool byUser) {
-        if (byUser) setPanelShownHere(id, !closed);
+        // Only View → Panels' panels are shown or hidden per project kind; not a custom button's output.
+        if (byUser && panelActions_.count(id)) setPanelShownHere(id, !closed);
         for (const auto* actions : {&panelActions_, &webPanelActions_})
             if (auto it = actions->find(id); it != actions->end())
                 it->second->set_state(Glib::Variant<bool>::create(!closed));
@@ -1123,6 +1124,7 @@ void MainWindow::closeProject() {
         // Everything the project was running stops with it.
         if (build_.running()) build_.cancel();
         if (runConsole_->childRunning()) runConsole_->stopChild();
+        closeCustomOutputs();
         if (debugger_) debugger_->terminate();
         if (jsDebugger_) jsDebugger_->stop();
         devServer_.reset(); // stops the server

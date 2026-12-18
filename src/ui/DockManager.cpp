@@ -234,7 +234,8 @@ bool DockManager::closed(const std::string& id) const {
 
 std::vector<std::pair<std::string, Glib::ustring>> DockManager::panels() const {
     std::vector<std::pair<std::string, Glib::ustring>> out;
-    for (const auto& p : panels_) out.emplace_back(p.id, p.title);
+    for (const auto& p : panels_)
+        if (p.remembered) out.emplace_back(p.id, p.title);
     return out;
 }
 
@@ -557,8 +558,10 @@ void DockManager::applyBottomCollapsed() {
     bottomToggle_->set_tooltip_text(bottomCollapsed_ ? "Open the bottom panel" : "Close the bottom panel (its tabs stay)");
 }
 
-void DockManager::add(const std::string& id, const Glib::ustring& title, Gtk::Widget& widget, const char* icon) {
+void DockManager::add(const std::string& id, const Glib::ustring& title, Gtk::Widget& widget, const char* icon,
+                      bool remembered) {
     panels_.push_back({id, title, &widget, icon});
+    panels_.back().remembered = remembered;
     attach(panels_.back(), bottom_);
 }
 
@@ -736,6 +739,7 @@ void DockManager::saveLayoutSoon() {
 void DockManager::saveLayout() {
     nlohmann::json panels = nlohmann::json::object();
     for (auto& p : panels_) {
+        if (!p.remembered) continue;
         if (p.closed) panels[p.id] = areaName(p.lastArea);
         else if (Gtk::Notebook* nb = notebookOf(*p.widget)) panels[p.id] = areaName(areaOf(nb));
     }

@@ -35,7 +35,8 @@ bool namesAFile(const std::string& word) {
 json toJson(const std::vector<CustomButton>& buttons) {
     json out = json::array();
     for (const auto& b : buttons)
-        out.push_back({{"text", b.text}, {"command", b.command}, {"onToolbar", b.onToolbar}, {"inRunTab", b.inRunTab}});
+        out.push_back(
+            {{"text", b.text}, {"command", b.command}, {"onToolbar", b.onToolbar}, {"showOutput", b.showOutput}});
     return out;
 }
 
@@ -56,7 +57,8 @@ std::vector<CustomButton> fromJson(const json& j) {
             return it != entry.end() && it->is_boolean() ? it->get<bool>() : fallback;
         };
         b.onToolbar = flag("onToolbar", true);
-        b.inRunTab = flag("inRunTab", true);
+        // "inRunTab" is what Kev-C++ called it when output went to the Run tab.
+        b.showOutput = flag("showOutput", flag("inRunTab", true));
         out.push_back(std::move(b));
     }
     return out;
@@ -106,10 +108,31 @@ std::vector<std::string> shellCommand(const std::string& command) {
 }
 
 std::string tooltip(const CustomButton& button, bool running) {
-    if (running) return "Stop " + button.text + " (Ctrl+F2)";
-    const std::string where = button.inRunTab ? "Its output shows in the Run tab." : "It runs on its own.";
+    if (running) return "Stop " + button.text;
+    const std::string where = button.showOutput ? "Its output shows in a tab named " + button.text + "."
+                                                : "It runs on its own and keeps running after Kev-C++ closes.";
     return button.command + "\nRuns in the project folder. " + where +
            "\nRight-click to change this project's buttons.";
+}
+
+int runningTab(const std::vector<OutputTab>& tabs, const std::string& command, const std::filesystem::path& root) {
+    for (size_t i = 0; i < tabs.size(); ++i)
+        if (tabs[i].running && tabs[i].command == command && tabs[i].root == root) return int(i);
+    return -1;
+}
+
+Click click(const std::vector<OutputTab>& tabs, const std::string& command, const std::filesystem::path& root) {
+    if (const int running = runningTab(tabs, command, root); running >= 0) return {true, running};
+    auto first = [&](auto&& fits) {
+        for (size_t i = 0; i < tabs.size(); ++i)
+            if (!tabs[i].running && fits(tabs[i])) return int(i);
+        return -1;
+    };
+    if (const int last = first([&](const OutputTab& t) { return t.command == command && t.root == root; }); last >= 0)
+        return {false, last};
+    if (const int other = first([&](const OutputTab& t) { return t.root != root; }); other >= 0) return {false, other};
+    if (tabs.size() < kMaxButtons) return {false, -1};
+    return {false, first([](const OutputTab&) { return true; })};
 }
 
 } // namespace kevc::custom
