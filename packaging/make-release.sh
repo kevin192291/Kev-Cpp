@@ -19,10 +19,12 @@ STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 PKG=$STAGE/$NAME
 cmake --install "$BUILD" --prefix "$PKG" >/dev/null
-# install.sh writes the launcher and the icon cache for wherever the package is installed: these
-# were made for the staging folder (and an icon cache here would replace the user's whole cache).
+# install.sh writes the launcher, the icon cache and the file type database for wherever the package
+# is installed: these were made for the staging folder (and an icon cache here would replace the
+# user's whole cache).
 rm -rf "$PKG/share/applications"
 rm -f "$PKG/share/icons/hicolor/icon-theme.cache"
+find "$PKG/share/mime" -mindepth 1 -maxdepth 1 ! -name packages -exec rm -rf {} +
 cp "$SRC/packaging/install-release.sh" "$PKG/install.sh"
 chmod 755 "$PKG/install.sh"
 cp "$SRC/data/org.kevcpp.KevCpp.desktop.in" "$PKG/"

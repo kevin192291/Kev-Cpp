@@ -76,6 +76,7 @@ uninstall() {
         "${sudo[@]}" find "$prefix/share/kev-cpp" -depth -type d -empty -delete
     fi
     "${sudo[@]}" gtk-update-icon-cache -f -t "$prefix/share/icons/hicolor" >/dev/null 2>&1 || true
+    "${sudo[@]}" update-mime-database "$prefix/share/mime" >/dev/null 2>&1 || true
     "${sudo[@]}" update-desktop-database "$prefix/share/applications" >/dev/null 2>&1 || true
     rm -f "$manifest"
     # The link that makes kev work in every terminal (see link_kev), if it's ours.

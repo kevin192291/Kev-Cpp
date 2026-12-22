@@ -223,6 +223,9 @@ install(PROGRAMS data/kev DESTINATION ${CMAKE_INSTALL_BINDIR})
 # Only the app icon goes into the system icon theme; the kevc-* action icons stay embedded.
 install(DIRECTORY data/icons/ DESTINATION ${CMAKE_INSTALL_DATADIR}/icons
         PATTERN "actions" EXCLUDE)
+# The .kevc file type; the launcher's MimeType line makes a double-click on one open Kev-C++.
+install(FILES data/org.kevcpp.KevCpp.mime.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/mime/packages
+        RENAME org.kevcpp.KevCpp.xml)
 # The launcher points at the installed binary by full path (~/.local/bin is often not on the desktop
 # session's PATH). Written at install time so `cmake --install --prefix ...` gets the right path.
 install(CODE "
@@ -233,6 +236,7 @@ install(CODE "
   message(STATUS \"Installing: \${prefix}/${CMAKE_INSTALL_DATADIR}/applications/org.kevcpp.KevCpp.desktop\")
   # Let the menu and panels pick up the new launcher and icon right away (best effort).
   execute_process(COMMAND gtk-update-icon-cache -f -t \"\${prefix}/${CMAKE_INSTALL_DATADIR}/icons/hicolor\" OUTPUT_QUIET ERROR_QUIET)
+  execute_process(COMMAND update-mime-database \"\${prefix}/${CMAKE_INSTALL_DATADIR}/mime\" OUTPUT_QUIET ERROR_QUIET)
   execute_process(COMMAND update-desktop-database \"\${prefix}/${CMAKE_INSTALL_DATADIR}/applications\" OUTPUT_QUIET ERROR_QUIET)
   # File-manager icon for the installed binary too (see the POST_BUILD step above).
   execute_process(COMMAND gio set \"\${prefix}/${CMAKE_INSTALL_BINDIR}/kev-cpp\" metadata::custom-icon

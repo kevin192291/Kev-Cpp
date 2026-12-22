@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Makes .kevc a file type of its own, which the launcher's MimeType line opens in Kev-C++.
+     Installed as share/mime/packages/org.kevcpp.KevCpp.xml. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-kevcpp-project">
+    <comment>Kev-C++ project</comment>
+    <sub-class-of type="application/json"/>
+    <icon name="org.kevcpp.KevCpp"/>
+    <glob pattern="*.kevc"/>
+  </mime-type>
+</mime-info>

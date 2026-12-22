@@ -124,6 +124,8 @@ put "$PKG/bin/kev" "$PREFIX/bin/kev" 755
 while IFS= read -r -d '' icon; do
     put "$icon" "$PREFIX/${icon#"$PKG/"}" 644
 done < <(find "$PKG/share/icons" -type f -print0)
+# The .kevc file type, so a double-click on a project opens Kev-C++ (with the launcher's MimeType).
+put "$PKG/share/mime/packages/org.kevcpp.KevCpp.xml" "$PREFIX/share/mime/packages/org.kevcpp.KevCpp.xml" 644
 # The bundled tools and the Boilerplate menu's snippets, each as a whole: the new copy first, then
 # swap it in (snippets removed from Kev-C++ go too; the user's own are in ~/.config/kev-cpp).
 "${SUDO[@]}" mkdir -p "$PREFIX/share/kev-cpp"
@@ -169,6 +171,7 @@ fi
 put "$tmp" "$desktop" 644
 rm -f "$tmp"
 "${SUDO[@]}" gtk-update-icon-cache -f -t "$PREFIX/share/icons/hicolor" >/dev/null 2>&1 || true
+"${SUDO[@]}" update-mime-database "$PREFIX/share/mime" >/dev/null 2>&1 || true
 "${SUDO[@]}" update-desktop-database "$PREFIX/share/applications" >/dev/null 2>&1 || true
 gio set "$PREFIX/bin/kev-cpp" metadata::custom-icon \
     "file://$PREFIX/share/icons/hicolor/256x256/apps/org.kevcpp.KevCpp.png" >/dev/null 2>&1 || true

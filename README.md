@@ -44,6 +44,9 @@ is new enough), builds a Release copy in
 the installed copy. If `node` comes from a version manager such as nvm, the menu launcher is pointed at
 that Node, because programs started from the menu don't get the PATH that `~/.bashrc` sets up.
 
+Installing also registers `.kevc` files: double-clicking one in the file manager opens that project in
+Kev-C++.
+
 It also installs `kev`, which opens a folder from a terminal and gives the terminal back:
 
 ```sh
