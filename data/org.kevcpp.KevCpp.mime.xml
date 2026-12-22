@@ -5,7 +5,11 @@
   <mime-type type="application/x-kevcpp-project">
     <comment>Kev-C++ project</comment>
     <sub-class-of type="application/json"/>
+    <!-- Both name the app's icon (the logo). Without generic-icon the type also gets the name
+         application-x-generic, and GTK 3 (Nemo) finds that one's blank page in the desktop's theme
+         before it looks in hicolor, where ours is. -->
     <icon name="org.kevcpp.KevCpp"/>
+    <generic-icon name="org.kevcpp.KevCpp"/>
     <glob pattern="*.kevc"/>
   </mime-type>
 </mime-info>

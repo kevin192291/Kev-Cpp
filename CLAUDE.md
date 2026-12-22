@@ -21,7 +21,8 @@ when PATH's node is missing or older than 20, and pnpm's and bun's folders are a
 
 Both installers register `.kevc` as `application/x-kevcpp-project` (`data/org.kevcpp.KevCpp.mime.xml`; the
 launcher's `MimeType` line opens it), so a double-click opens the project. It's registered as a handler,
-not written to mimeapps.list, so an "Open with" choice of the user's own wins.
+not written to mimeapps.list, so an "Open with" choice of the user's own wins. Its icon is the logo; the
+`generic-icon` line is what makes Nemo show it (the desktop theme's blank page won otherwise).
 
 Tests: GoogleTest for `src/core` (headless, includes real cmake/g++/make/gcc/gdb/tsc/git runs) plus
 `node --test tools/devserver/devserver.test.mjs` (registered in ctest). Everything GTK-dependent is

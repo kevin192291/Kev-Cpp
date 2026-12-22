@@ -42,7 +42,7 @@ std::string forFile(const std::filesystem::path& file) {
     // .ui and .blp: GTK window designs, which ship as resources like images.
     if (oneOf(ext, std::array{".png", ".jpg", ".jpeg", ".gif", ".bmp", ".svg", ".ico", ".webp", ".rc", ".ui", ".blp"}))
         return "kevc-resource-file";
-    if (ext == ".kevc") return "kevc-project";
+    if (ext == ".kevc") return "org.kevcpp.KevCpp"; // the logo, as in the file manager
     return "kevc-document";
 }
 
